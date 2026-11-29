@@ -1,4 +1,4 @@
-import { translateLabel } from '@/i18n/labels'
+import { specializationOptionGroups, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/forms'
 import Select, { type MultiValue, type StylesConfig } from 'react-select'
@@ -448,7 +448,7 @@ export default function ProfileForm({
                   field.onChange(newValue.map((opt) => opt.value))
                 }
               }}
-              options={tagsToOptions(filters.tags, locale)}
+              options={specializationOptionGroups(locale)}
               closeMenuOnSelect={false}
               placeholder={t('selectTags')}
               noOptionsMessage={() => t('noOptions')}

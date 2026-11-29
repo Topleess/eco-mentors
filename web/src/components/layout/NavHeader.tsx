@@ -22,7 +22,14 @@ interface NavHeaderProps {
 
 export default function NavHeader({ className, backLink }: NavHeaderProps): JSX.Element {
   const [open, setOpen] = useState(false)
-  const { t } = useTranslation({ ...messages, menteeFaq: { en: 'Mentee FAQ', ru: 'Вопросы для подопечных' }, telegram: { en: 'Telegram channel', ru: 'Telegram-канал' } })
+  const { t } = useTranslation(messages)
+  const links = [
+    { href: '/about', label: t('about') },
+    { href: '/vacancies', label: t('vacancies') },
+    { href: '/research', label: t('research') },
+    { href: '/mentor/login', label: t('login') },
+    { href: '/bementor', label: t('becomeMentor') },
+  ]
 
   return (
     <header className={classNames('sticky top-0 z-40 border-b border-line bg-white', className)}>
@@ -31,55 +38,16 @@ export default function NavHeader({ className, backLink }: NavHeaderProps): JSX.
           <BrandLogo />
         </Link>
 
-        {/* desktop nav */}
+        {/* Desktop and mobile use the same ordered destinations. */}
         <nav className="hidden items-center gap-5 xl:flex">
           {backLink ? (
-            <Link href={backLink.href} className="text-sm font-semibold text-brand-cobalt">
-              ← {backLink.label}
-            </Link>
-          ) : (
-            <>
-              <Link href="/faq#mentees" className="text-sm font-semibold text-ink hover:text-brand-cobalt">
-                {t('menteeFaq')}
-              </Link>
-              <Link href="https://t.me/EcoCartaMsk" target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-ink hover:text-brand-cobalt">
-                {t('telegram')}
-              </Link>
-              <Link
-                href="/vacancies"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-ink hover:text-brand-cobalt"
-              >
-                {t('vacancies')}
-              </Link>
-              <Link
-                href="/research"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-ink hover:text-brand-cobalt"
-              >
-                {t('research')}
-              </Link>
-              <Link
-                href="/about"
-                className="text-sm font-semibold text-ink hover:text-brand-cobalt"
-              >
-                {t('about')}
-              </Link>
-              <Link
-                href="/mentor/login"
-                className="text-sm font-semibold text-ink hover:text-brand-cobalt"
-              >
-                {t('login')}
-              </Link>
-            </>
-          )}
-          <Link
-            href="/bementor"
-            className="button whitespace-nowrap"
-          >
-            {t('becomeMentor')}
-          </Link>
+            <Link href={backLink.href} className="text-sm font-semibold text-brand-cobalt">← {backLink.label}</Link>
+          ) : links.slice(0, -1).map(link => (
+            <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-ink hover:text-brand-cobalt">{link.label}</Link>
+          ))}
+          <Link href="/bementor" className="button whitespace-nowrap">{t('becomeMentor')}</Link>
+          <LanguageSwitcher />
         </nav>
-
-        <LanguageSwitcher />
 
         {/* mobile hamburger */}
         <button
@@ -123,47 +91,10 @@ export default function NavHeader({ className, backLink }: NavHeaderProps): JSX.
               ← {backLink.label}
             </Link>
           )}
-          <Link href="/faq#mentees" className="rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface" onClick={() => setOpen(false)}>
-            {t('menteeFaq')}
-          </Link>
-          <Link href="https://t.me/EcoCartaMsk" target="_blank" rel="noopener noreferrer" className="rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface" onClick={() => setOpen(false)}>
-            {t('telegram')}
-          </Link>
-          <Link
-            href="/vacancies"
-            className="flex min-h-11 items-center rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface"
-            onClick={() => setOpen(false)}
-          >
-            {t('vacancies')}
-          </Link>
-          <Link
-            href="/research"
-            className="flex min-h-11 items-center rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface"
-            onClick={() => setOpen(false)}
-          >
-            {t('research')}
-          </Link>
-          <Link
-            href="/about"
-            className="rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface"
-            onClick={() => setOpen(false)}
-          >
-            {t('about')}
-          </Link>
-          <Link
-            href="/mentor/login"
-            className="rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface"
-            onClick={() => setOpen(false)}
-          >
-            {t('login')}
-          </Link>
-          <Link
-            href="/bementor"
-            className="button mt-2"
-            onClick={() => setOpen(false)}
-          >
-            {t('becomeMentor')}
-          </Link>
+          {links.map(link => (
+            <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className={link.href === '/bementor' ? 'button mt-2' : 'flex min-h-11 items-center rounded-field px-3 py-3 text-sm font-semibold text-ink hover:bg-surface'}>{link.label}</Link>
+          ))}
+          <div className="px-3 py-2"><LanguageSwitcher /></div>
         </nav>
       )}
     </header>

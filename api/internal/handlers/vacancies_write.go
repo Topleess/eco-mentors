@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,7 @@ type vacancyWrite struct {
 		Max      *int64 `json:"max"`
 		Currency string `json:"currency"`
 	} `json:"salary"`
+	SourceURL        string   `json:"sourceUrl"`
 	Experience       string   `json:"experience"`
 	Employment       string   `json:"employment"`
 	Description      string   `json:"description"`
@@ -42,7 +44,9 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	if v.Provenance == "" {
 		v.Provenance = "manual"
 	}
-	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && len([]rune(v.Title)) <= 200 && len([]rune(v.Company)) <= 200 && oneOf(v.Status, "draft", vacancyPublishedStatus, "archived") && (v.Status == "draft" && v.WorkFormat == "" || oneOf(v.WorkFormat, "remote", "hybrid", "office")) && (v.Status == "draft" && v.Experience == "" || oneOf(v.Experience, "junior", "middle", "senior")) && (v.Status == "draft" && v.Employment == "" || oneOf(v.Employment, "fullTime", "partTime", "internship")) && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!update || v.Version > 0)
+	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && len([]rune(v.Title)) <= 200 && len([]rune(v.Company)) <= 200 && oneOf(v.Status, "draft", vacancyPublishedStatus, "archived") && (v.Status == "draft" && v.WorkFormat == "" || oneOf(v.WorkFormat, "remote", "hybrid", "office")) && (v.Status == "draft" && v.Experience == "" || oneOf(v.Experience, "none", "junior", "middle", "senior", "years3to6", "years6plus")) && (v.Status == "draft" && v.Employment == "" || oneOf(v.Employment, "fullTime", "partTime", "internship")) && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!update || v.Version > 0)
+	v.SourceURL = strings.TrimSpace(v.SourceURL)
+	valid = valid && validVacancySourceURL(v.SourceURL)
 	if v.Status != "draft" {
 		valid = valid && strings.TrimSpace(v.Title) != "" && strings.TrimSpace(v.Company) != "" && v.IndustryID != "" && v.CityID != ""
 	}
@@ -162,4 +166,15 @@ func oneOf(value string, choices ...string) bool {
 		}
 	}
 	return false
+}
+
+func validVacancySourceURL(value string) bool {
+	if value == "" {
+		return true
+	}
+	if len(value) > 2048 {
+		return false
+	}
+	u, err := url.Parse(value)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil
 }

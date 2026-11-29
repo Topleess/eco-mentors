@@ -79,6 +79,7 @@ export default function MentorAdminLayout({
     { href: '/mentor', label: t('requests') },
     { href: '/mentor/past', label: t('archive') },
     { href: '/mentor/profile/edit', label: t('myProfile') },
+    { href: '/vacancies/apply', label: t('suggestVacancy') },
   ]
 
   const logoutButton = (

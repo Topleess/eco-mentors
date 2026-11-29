@@ -24,7 +24,7 @@ beforeEach(() => {
 it.each([
   [Analytics, 'Аналитика', 'Umami не подключён'],
   [Vacancies, 'Вакансии', 'Ничего не найдено'],
-  [Research, 'Исследования', 'Исследований не найдено'],
+  [Research, 'Будь в теме', 'Публикаций не найдено'],
 ])('renders a distinct honest empty state for %s', async (Page, title, empty) => {
   render(<I18nProvider locale="ru"><Page /></I18nProvider>)
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()

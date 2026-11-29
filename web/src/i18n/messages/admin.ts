@@ -7,7 +7,7 @@ export const messages = {
   deleted: { en: 'Deleted', ru: 'Удалённые' },
   analytics: { en: 'Analytics', ru: 'Аналитика' },
   vacancies: { en: 'Vacancies', ru: 'Вакансии' },
-  research: { en: 'Research', ru: 'Исследования' },
+  research: { en: 'Stay informed', ru: 'Будь в теме' },
   feedback: { en: 'Feedback', ru: 'Обратная связь' },
   staff: { en: 'Team access', ru: 'Доступ команды' },
   adminBrand: { en: 'EcoCareer Mentors · Admin', ru: 'Менторы ЭкоКарьеры · Управление' },

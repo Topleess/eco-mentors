@@ -5,18 +5,19 @@ import { ALL_TAGS, TAG_PAGES, tagBySlug, tagPath, isKnownTag } from '@/config/ta
 import { translateLabel } from '@/i18n/labels'
 
 const groups = [
-  ['Экология предприятий', ['Производственный экологический контроль', 'Экологическая отчётность']],
-  ['Природоохранные проекты', ['Оценка воздействия на окружающую среду', 'Экологическое проектирование']],
-  ['Климат', ['Углеродный учёт', 'Климатические проекты']],
-  ['ESG и устойчивое развитие', ['Нефинансовая отчётность', 'Зелёные финансы']],
-  ['Карьера и трудоустройство', ['Выбор карьерной траектории', 'Резюме и собеседования']],
-  ['Исследования', ['Экологические исследования', 'ГИС и пространственные данные']],
+  ["Природные экосистемы и биоразнообразие", ["Биоразнообразие и редкие виды", "Восстановление экосистем", "Экологические исследования", "Водные ресурсы", "Почвы и лесопользование", "Устойчивое сельское хозяйство", "ООПТ и экотуризм", "Природоохранные проекты и гранты"]],
+  ["Циклическая экономика и управление ресурсами", ["ТКО и инфраструктура", "Промышленный рециклинг", "Расширенная ответственность (РОП)", "Экодизайн и повторное использование", "Промышленный симбиоз", "Рынки вторсырья", "Циркулярные проекты", "Пищевые отходы"]],
+  ["Климат, энергетика и декарбонизация", ["Учёт выбросов", "Декарбонизация компаний", "Энергоэффективность", "Возобновляемая энергетика", "Углеродные рынки", "Климатическая адаптация", "Водород и новые технологии"]],
+  ["ESG и зелёные финансы", ["ESG-стратегия", "Нефинансовая отчётность", "Зелёные финансы", "ESG-риски", "Устойчивые цепочки поставок", "Социальное воздействие", "Инвестиции в циркулярность", "Экологическая политика и право"]],
+  ["Экологические технологии и промышленная экология", ["Экологический мониторинг", "Цифровые решения", "Чистые производства и НДТ", "Промышленная безопасность", "Опасные отходы и химическая безопасность", "Биотехнологии", "Экологическое нормирование", "Экологический инжиниринг"]],
+  ["Устойчивые города и общество", ["Устойчивые города", "Экологичное строительство", "Устойчивый транспорт", "Осознанное потребление", "Экологическое просвещение", "Волонтёрство и НКО", "Здоровье и качество среды"]],
 ] as const
 
 test('offers exactly the client ecological groups and canonical tags, without IT aliases', () => {
   expect(filters.categories).toEqual(groups.map(([label, tags]) => ({ label, tags: [...tags] })))
   expect(filters.tags).toEqual(groups.flatMap(([, tags]) => [...tags]))
   expect(ALL_TAGS).toEqual(filters.tags)
+  expect(tagBySlug('environmental-reporting')).toBe('Экологическая отчётность')
   expect(isKnownTag('Backend')).toBe(false)
   for (const tag of ALL_TAGS) {
     expect(tagBySlug(TAG_PAGES[tag].slug)).toBe(tag)
@@ -24,7 +25,7 @@ test('offers exactly the client ecological groups and canonical tags, without IT
     expect(translateLabel('ru', tag)).toBe(tag)
     expect(translateLabel('en', tag)).not.toBe(tag)
   }
-  expect(new Set(ALL_TAGS.map(tag => TAG_PAGES[tag].slug)).size).toBe(12)
+  expect(new Set(ALL_TAGS.map(tag => TAG_PAGES[tag].slug)).size).toBe(46)
 })
 
 test('local synthetic fixtures select an ecological tag without reclassifying existing rows', () => {
@@ -35,7 +36,7 @@ test('local synthetic fixtures select an ecological tag without reclassifying ex
 })
 
 test('adds the same canonical database seeds without remapping or deleting legacy data', () => {
-  const sql = fs.readFileSync(path.join(process.cwd(), '../api/migrations/000019_ecological_tags.up.sql'), 'utf8')
+  const sql = fs.readFileSync(path.join(process.cwd(), '../api/migrations/000031_mentor_specializations.up.sql'), 'utf8')
   expect(sql.startsWith('-- phase: expand\n')).toBe(true)
   for (const tag of filters.tags) expect(sql).toContain(`'${tag}'`)
   expect(sql).not.toMatch(/\b(?:UPDATE|DELETE|TRUNCATE|DROP)\s/i)

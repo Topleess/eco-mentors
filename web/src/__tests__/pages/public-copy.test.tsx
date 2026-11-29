@@ -13,6 +13,13 @@ jest.mock('@/components', () => ({
 }))
 
 describe.each(['ru', 'en'] as const)('public copy (%s)', (locale) => {
+  it('directs a mentee without a reply to the project contact', () => {
+    const { container } = render(<I18nProvider locale={locale}><Faq /></I18nProvider>)
+    const answer = container.querySelector('#no-reply')
+    expect(answer?.textContent).toMatch(locale === 'ru' ? /если ответа нет, напишите нам/i : /if you still have no reply, contact us/i)
+    expect(answer?.querySelector('a[href="/feedback"]')).toBeInTheDocument()
+  })
+
   it('presents free meetings without commission or paid-session copy', () => {
     const { container } = render(<I18nProvider locale={locale}><Home pageMentors={[]} /><Faq /></I18nProvider>)
     const text = container.textContent || ''

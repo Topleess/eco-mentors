@@ -24,7 +24,8 @@ export interface Vacancy {
   workFormat: WorkFormat
   status: VacancyStatus
   salary: { min: number | null; max: number | null; currency: 'RUB' } | null
-  experience: 'junior' | 'middle' | 'senior'
+  experience: 'none' | 'junior' | 'middle' | 'senior' | 'years3to6' | 'years6plus'
+  sourceUrl?: string
   employment: 'fullTime' | 'partTime' | 'internship'
   description: string
   responsibilities: string[]

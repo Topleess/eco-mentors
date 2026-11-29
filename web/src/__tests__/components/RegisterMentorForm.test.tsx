@@ -34,13 +34,13 @@ jest.mock('react-select', () => ({
     onChange,
     value,
   }: {
-    options: Array<{ value: string; label: string }>
+    options: Array<{ label: string; options: Array<{ value: string; label: string }> }>
     onChange: (selected: Array<{ value: string; label: string }>) => void
     value: Array<{ value: string; label: string }>
   }) {
     return (
       <div data-testid="tags-select">
-        {options.map((option) => (
+        {options.flatMap((group) => group.options).map((option) => (
           <button
             key={option.value}
             type="button"
@@ -96,7 +96,7 @@ describe('RegisterMentorForm', () => {
     await user.type(screen.getByLabelText(/Job title/i), 'Engineer')
     await user.type(screen.getByLabelText(/Organization/i), 'Acme')
     await user.selectOptions(screen.getByLabelText(/Experience/i), '10+')
-    await user.click(screen.getByRole('button', { name: /Industrial environmental monitoring/i }))
+    await user.click(screen.getByRole('button', { name: /Biodiversity and rare species/i }))
     const editors = screen.getAllByTestId('wysiwyg')
     await user.type(editors[0], 'About me')
     await user.type(editors[1], 'How I help')
@@ -282,7 +282,7 @@ describe('RegisterMentorForm', () => {
     expect(select).toBeInTheDocument()
 
     // Check options exist
-    expect(screen.getByRole('option', { name: /2-5 years/i })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '1–5 years' })).toHaveValue('2-5')
     expect(screen.getByRole('option', { name: /5-10 years/i })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /10\+ years/i })).toBeInTheDocument()
   })

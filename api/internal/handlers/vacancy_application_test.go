@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http/httptest"
 	"strings"
@@ -59,5 +60,33 @@ func TestVacancyApplicationRequiresConsentBeforeCaptcha(t *testing.T) {
 	r.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/vacancies/applications", strings.NewReader(`{"captchaToken":"token","contact":"private@example.org"}`)))
 	if w.Code != 400 || v.calls != 0 {
 		t.Fatalf("missing consent: status %d captcha calls %d", w.Code, v.calls)
+	}
+}
+
+func TestVacancyApplicationRetainsPublicSourceURL(t *testing.T) {
+	var application vacancyApplication
+	if err := json.Unmarshal([]byte(`{"sourceUrl":"https://example.org/apply","contact":"private@example.org"}`), &application); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(application.vacancyWrite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"sourceUrl":"https://example.org/apply"`) {
+		t.Fatalf("public source missing: %s", data)
+	}
+	if strings.Contains(string(data), "private@example.org") {
+		t.Fatal("private contact leaked")
+	}
+}
+
+func TestVacancySourceURLValidation(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		want  bool
+	}{{"", true}, {"https://example.org/job", true}, {"http://example.org", true}, {"javascript:alert(1)", false}, {"//example.org", false}, {"https://user:pass@example.org", false}, {"https://", false}} {
+		if got := validVacancySourceURL(tc.value); got != tc.want {
+			t.Errorf("%q: got %v", tc.value, got)
+		}
 	}
 }

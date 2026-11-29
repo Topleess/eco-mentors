@@ -19,7 +19,8 @@ export const messages = {
   deleting: { en: 'Deleting...', ru: 'Удаляем…' },
   calendarTitle: { en: 'Book a meeting with the mentor', ru: 'Записаться на встречу с ментором' },
   vacancies: { en: 'Vacancies', ru: 'Вакансии' },
-  research: { en: 'Research', ru: 'Исследования' },
+  research: { en: 'Stay informed', ru: 'Будь в теме' },
+  postVacancy: { en: 'Post a vacancy', ru: 'Разместить вакансию' },
   about: { en: 'About', ru: 'О проекте' },
   support: { en: 'Support us', ru: 'Поддержать проект' },
   login: { en: 'Log in', ru: 'Войти в кабинет' },
@@ -34,6 +35,7 @@ export const messages = {
   email: { en: 'Email', ru: 'Написать нам' },
   privacy: { en: 'Privacy', ru: 'Конфиденциальность' },
   terms: { en: 'Terms', ru: 'Условия использования' },
+  disclaimer: { en: 'Disclaimer', ru: 'Отказ от ответственности' },
   madeWith: { en: 'Made with ♥ for the community', ru: 'Сделано с ♥ для сообщества' },
   cookieTitle: { en: 'Cookie consent', ru: 'Настройки cookie' },
   cookieCopy: {

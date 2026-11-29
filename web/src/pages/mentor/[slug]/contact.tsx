@@ -1,4 +1,5 @@
 import { useTranslation } from '@/i18n'
+import { displayExperienceRange } from '@/i18n/labels'
 import { messages } from '@/i18n/messages/forms'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -94,7 +95,7 @@ function MentorRecapCard({ mentor }: { mentor: MentorContact }): JSX.Element {
   const metaLead =
     mentor.sessionsCount && mentor.sessionsCount > 0
       ? t('sessionCount', { count: mentor.sessionsCount })
-      : t('experienceYears', { years: mentor.experience })
+      : t('experienceYears', { years: displayExperienceRange(mentor.experience) })
 
   return (
     <div className="hidden w-[300px] flex-none overflow-hidden rounded-panel border border-line lg:block">

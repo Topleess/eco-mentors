@@ -1,51 +1,8 @@
 import { fixedAmount, isFree, parsePrice } from '@/lib/price'
-import type { FiltersConfig, MentorTag } from '@/types'
+import { mentorTaxonomy } from '@/config/mentor-taxonomy'
+import type { FiltersConfig } from '@/types'
 
-// Canonical names match migration 000019; legacy IT associations are not reassigned.
-const ecologicalCategories = [
-  {
-    "label": "Экология предприятий",
-    "tags": [
-      "Производственный экологический контроль",
-      "Экологическая отчётность"
-    ]
-  },
-  {
-    "label": "Природоохранные проекты",
-    "tags": [
-      "Оценка воздействия на окружающую среду",
-      "Экологическое проектирование"
-    ]
-  },
-  {
-    "label": "Климат",
-    "tags": [
-      "Углеродный учёт",
-      "Климатические проекты"
-    ]
-  },
-  {
-    "label": "ESG и устойчивое развитие",
-    "tags": [
-      "Нефинансовая отчётность",
-      "Зелёные финансы"
-    ]
-  },
-  {
-    "label": "Карьера и трудоустройство",
-    "tags": [
-      "Выбор карьерной траектории",
-      "Резюме и собеседования"
-    ]
-  },
-  {
-    "label": "Исследования",
-    "tags": [
-      "Экологические исследования",
-      "ГИС и пространственные данные"
-    ]
-  }
-] satisfies { label: string; tags: MentorTag[] }[]
+const ecologicalCategories = mentorTaxonomy.map(({ label, tags }) => ({ label, tags: tags.map((tag) => tag.label) }))
 
 /**
  * The bucket label a stored price falls into — the SAME six strings byPrice

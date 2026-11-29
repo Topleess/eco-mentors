@@ -13,7 +13,7 @@ it.each([[1, '1 ВСТРЕЧА'], [2, '2 ВСТРЕЧИ'], [5, '5 ВСТРЕЧ']
   const more = jest.fn()
   render(<I18nProvider locale="ru"><MentorsList mentors={[{ ...mentor, sessionsCount: Number(count) }]} hasMore onClickMore={more} /></I18nProvider>)
   expect(screen.getByText(String(label))).toBeInTheDocument()
-  expect(screen.getByText(/2–5 ЛЕТ ОПЫТА/)).toBeInTheDocument()
+  expect(screen.getByText(/1–5 ЛЕТ ОПЫТА/)).toBeInTheDocument()
   expect(screen.getByRole('link')).toHaveAttribute('href', '/mentor/mentor')
   fireEvent.click(screen.getByRole('button', { name: 'Показать ещё менторов' }))
   expect(more).toHaveBeenCalledTimes(1)

@@ -7,7 +7,7 @@ import { vacancyProvider } from '@/features/vacancies/provider'
 it('renders only published demonstration vacancies with truthful notice and detail links', () => {
   render(<I18nProvider locale="ru"><VacancyCatalog vacancies={vacancyProvider.listPublished()} /></I18nProvider>)
   expect(screen.getByRole('heading', { level: 1, name: 'Вакансии в экологии' })).toBeInTheDocument()
-  expect(screen.getByText('Отклик пока недоступен')).toBeInTheDocument()
+  expect(screen.queryByText('Отклик пока недоступен')).not.toBeInTheDocument()
   expect(screen.getAllByRole('article')).toHaveLength(9)
   expect(screen.getByRole('link', { name: 'Эколог-консультант' })).toHaveAttribute('href', '/vacancies/ecologist-consultant')
   expect(screen.queryByText('Аналитик возобновляемой энергетики')).not.toBeInTheDocument()

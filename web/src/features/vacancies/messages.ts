@@ -62,7 +62,7 @@ export const messages = {
     "en": "Entry level / up to 1 year"
   },
   "middle": {
-    "ru": "Опыт 1–3 года",
+    "ru": "1–3 года",
     "en": "1–3 years of experience"
   },
   "senior": {
@@ -81,6 +81,12 @@ export const messages = {
     "ru": "Стажировка",
     "en": "Internship"
   },
+  none: { ru: 'Нет опыта', en: 'No experience' },
+  years3to6: { ru: '3–6 лет', en: '3–6 years' },
+  years6plus: { ru: '6+ лет', en: '6+ years' },
+  applyLink: { ru: 'Перейти к вакансии', en: 'View vacancy' },
+  sourceUrl: { ru: 'Публичная ссылка на вакансию (необязательно)', en: 'Public vacancy link (optional)' },
+  experience: { ru: 'Опыт работы', en: 'Experience' },
   salaryFrom: { ru: 'от {amount}', en: 'from {amount}' },
   salaryTo: { ru: 'до {amount}', en: 'up to {amount}' },
   search: { ru: 'Поиск по должности, компании или городу', en: 'Search title, company or city' },

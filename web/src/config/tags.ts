@@ -1,4 +1,5 @@
 import filters from '@/config/filters'
+import { mentorTaxonomy } from '@/config/mentor-taxonomy'
 import type { MentorTag } from '@/types'
 
 export interface TagPage {
@@ -14,15 +15,8 @@ export interface TagPage {
   blurb: string
 }
 
-/**
- * Landing-page metadata for every mentor tag.
- *
- * Typed `Record<MentorTag, TagPage>` deliberately: adding a tag to the union
- * without giving it a slug fails the type check. That is the same drift guard
- * D30 put on the taxonomy itself, after `Security` shipped in the UI but not
- * the database and was silently dropped.
- */
-export const TAG_PAGES: Record<MentorTag, TagPage> = {
+/** Keep published URLs and descriptions when a tag leaves the active taxonomy. */
+const legacyTagPages = {
   'Производственный экологический контроль': {
     slug: 'environmental-monitoring',
     blurb: 'Plan and carry out environmental monitoring at industrial facilities.',
@@ -72,13 +66,20 @@ export const TAG_PAGES: Record<MentorTag, TagPage> = {
     blurb: 'Work with geographic information systems and analyse spatial environmental data.',
   },
 
-}
+} satisfies Partial<Record<MentorTag, TagPage>>
 
-/** Every tag, in taxonomy order. */
-export const ALL_TAGS = Object.keys(TAG_PAGES) as MentorTag[]
+export const ALL_TAGS = mentorTaxonomy.flatMap(({ tags }) => tags.map(({ label }) => label))
+
+export const TAG_PAGES = {
+  ...Object.fromEntries(mentorTaxonomy.flatMap(({ tags }) => tags.map(({ label, en, slug }) => [label, {
+    slug,
+    blurb: `Find a mentor for practical questions about ${en}.`,
+  }]))),
+  ...legacyTagPages,
+} as Record<MentorTag, TagPage>
 
 const BY_SLUG = new Map<string, MentorTag>(
-  ALL_TAGS.map((tag) => [TAG_PAGES[tag].slug, tag] as const)
+  (Object.keys(TAG_PAGES) as MentorTag[]).map((tag) => [TAG_PAGES[tag].slug, tag] as const)
 )
 
 /** Resolve a /mentors/<slug> segment back to its tag, or null if unknown. */

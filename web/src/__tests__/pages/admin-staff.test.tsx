@@ -36,3 +36,11 @@ test('updates a staff role', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save Jane' }))
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/staff/123', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ role: 'admin', active: true }) })))
 })
+
+test('reserves native select arrow space and uses a disabled-safe secondary access action', async () => {
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ accounts: [{ id: '1', name: 'Jane', email: 'jane@example.invalid', role: 'moderator', active: true }] }) })
+  render(<StaffPage />)
+  expect(await screen.findByLabelText('Role for Jane')).toHaveClass('pr-10', 'min-h-11')
+  expect(screen.getByLabelText('Role')).toHaveClass('pr-10')
+  expect(screen.getByRole('button', { name: 'Revoke Jane' })).toHaveClass('button-secondary')
+})

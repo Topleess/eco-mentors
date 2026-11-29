@@ -28,14 +28,14 @@ it.each(['ru', 'en'] as const)('renders %s filter controls without changing cano
   expect(event).toHaveBeenCalledWith(analytics.events.MENTOR_FILTER_CHANGED, {
     filter_type: 'experience', filter_value: '10+ years', action: 'added',
   })
-  const categoryLabel = translateLabel(locale, 'Экология предприятий')
-  expect(categoryLabel).toBe(locale === 'ru' ? 'Экология предприятий' : 'Enterprise ecology')
+  const categoryLabel = translateLabel(locale, 'Природные экосистемы и биоразнообразие')
+  expect(categoryLabel).toBe(locale === 'ru' ? 'Природные экосистемы и биоразнообразие' : 'Natural ecosystems and biodiversity')
   fireEvent.click(screen.getByRole('button', { name: categoryLabel }))
-  expect(applied.category.set).toHaveBeenCalledWith(['Экология предприятий'])
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(translateLabel(locale, 'Экологическая отчётность')) }))
-  expect(applied.tags.set).toHaveBeenLastCalledWith(['Экологическая отчётность'])
+  expect(applied.category.set).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(translateLabel(locale, 'Водные ресурсы')) }))
+  expect(applied.tags.set).toHaveBeenLastCalledWith(['Водные ресурсы'])
   expect(event).toHaveBeenCalledWith(analytics.events.MENTOR_FILTER_CHANGED, {
-    filter_type: 'tag', filter_value: 'Экологическая отчётность', action: 'added',
+    filter_type: 'tag', filter_value: 'Водные ресурсы', action: 'added',
   })
   event.mockRestore()
 })

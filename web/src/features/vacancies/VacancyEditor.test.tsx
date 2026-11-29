@@ -35,3 +35,11 @@ test('shows extracted data as readable fields without JSON or dictionary IDs', a
   expect(preview).not.toHaveTextContent('city-secret-id')
   expect(preview).not.toHaveTextContent('"title"')
 })
+
+test('retains and edits the public source link when saving', async () => {
+  const onSave = jest.fn().mockResolvedValue(undefined)
+  render(<VacancyEditor vacancy={{ ...sparse, sourceUrl: 'https://example.org/old' }} dictionaries={{ industries: [], cities: [] }} onSave={onSave} onCancel={() => {}} />)
+  fireEvent.change(screen.getByLabelText('sourceUrl'), { target: { value: 'https://example.org/new' } })
+  fireEvent.submit(screen.getByRole('form'))
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sourceUrl: 'https://example.org/new' })))
+})

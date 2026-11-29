@@ -1,6 +1,4 @@
-/**
- * Mentor domain types
- */
+import type { mentorTaxonomy } from '@/config/mentor-taxonomy'
 
 /**
  * Calendar integration types
@@ -18,8 +16,9 @@ export type ExperienceLevel = '2-5' | '5-10' | '10+'
  */
 export type Price = string
 
-/** Canonical ecological names, shared with migration 000019. */
+/** Includes historical names so existing public tag URLs keep working. */
 export type MentorTag =
+  | (typeof mentorTaxonomy)[number]['tags'][number]['label']
   | 'Производственный экологический контроль'
   | 'Экологическая отчётность'
   | 'Оценка воздействия на окружающую среду'

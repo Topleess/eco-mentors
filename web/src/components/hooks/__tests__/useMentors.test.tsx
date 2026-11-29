@@ -16,7 +16,7 @@ const baseMentors: MentorListItem[] = [
     competencies: 'React, JS',
     experience: '5-10',
     price: '$120',
-    tags: ['Производственный экологический контроль'],
+    tags: ['Биоразнообразие и редкие виды'],
     menteeCount: 10,
     photo_url: null,
     sortOrder: 1,
@@ -36,7 +36,7 @@ const baseMentors: MentorListItem[] = [
     competencies: 'Go, API',
     experience: '10+',
     price: '$45',
-    tags: ['Экологическая отчётность'],
+    tags: ['Водные ресурсы'],
     menteeCount: 0,
     photo_url: null,
     sortOrder: 2,
@@ -75,7 +75,7 @@ describe('useMentors', () => {
     ) as string
 
     act(() => {
-      result.current[5].tags.set(['Экологическая отчётность'])
+      result.current[5].tags.set(['Водные ресурсы'])
       result.current[5].experience.set([experienceKey])
     })
 
@@ -86,7 +86,7 @@ describe('useMentors', () => {
 
   it('matches any selected specialization and intersects experience', () => {
     const { result } = renderHook(() => useMentors(baseMentors, 10))
-    act(() => result.current[5].tags.set(['Производственный экологический контроль', 'Экологическая отчётность']))
+    act(() => result.current[5].tags.set(['Биоразнообразие и редкие виды', 'Водные ресурсы']))
     expect(result.current[0]).toHaveLength(2)
     act(() => result.current[5].experience.set(['10+ years']))
     expect(result.current[0].map((mentor) => mentor.slug)).toEqual(['backend-mentor'])
@@ -96,14 +96,14 @@ describe('useMentors', () => {
     const { result } = renderHook(() => useMentors(baseMentors, 10))
 
     act(() => {
-      result.current[5].category.set(['Экология предприятий'])
+      result.current[5].category.set(['Природные экосистемы и биоразнообразие'])
     })
 
-    // Each mentor matches a different tag in the enterprise ecology category.
+    // Each mentor matches a different tag in the natural ecosystems category.
     expect(result.current[0]).toHaveLength(2)
 
     act(() => {
-      result.current[5].category.set(['Климат'])
+      result.current[5].category.set(['Климат, энергетика и декарбонизация'])
     })
 
     expect(result.current[0]).toHaveLength(0)
@@ -116,11 +116,11 @@ describe('useMentors', () => {
   })
 
   it('unions multiple categories while narrowing only the category with specializations', () => {
-    const climateMentor = { ...baseMentors[0], id: 3, slug: 'climate', tags: ['Углеродный учёт'] }
+    const climateMentor = { ...baseMentors[0], id: 3, slug: 'climate', tags: ['Учёт выбросов'] }
     const { result } = renderHook(() => useMentors([...baseMentors, climateMentor], 10))
-    act(() => result.current[5].category.set(['Экология предприятий', 'Климат']))
+    act(() => result.current[5].category.set(['Природные экосистемы и биоразнообразие', 'Климат, энергетика и декарбонизация']))
     expect(result.current[0]).toHaveLength(3)
-    act(() => result.current[5].tags.set(['Экологическая отчётность']))
+    act(() => result.current[5].tags.set(['Водные ресурсы']))
     expect(result.current[0].map((mentor) => mentor.slug)).toEqual(['backend-mentor', 'climate'])
     expect(result.current[5].count()).toBe(3)
   })

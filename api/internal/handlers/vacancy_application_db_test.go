@@ -30,7 +30,7 @@ func TestVacancyApplicationPrivateContactPersistence(t *testing.T) {
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM vacancy_cities WHERE id=$1`, city) })
 	r := gin.New()
 	RegisterVacancyRoutes(r, pool, nil, nil, "", false, acceptedVacancyCaptcha{})
-	payload := gin.H{"title": "Fictional job", "company": "Fictional company", "industryId": industry, "cityId": city, "workFormat": "remote", "experience": "junior", "employment": "fullTime", "contact": " private@example.test ", "consent": true, "captchaToken": "ok"}
+	payload := gin.H{"title": "Fictional job", "company": "Fictional company", "industryId": industry, "cityId": city, "workFormat": "remote", "experience": "none", "sourceUrl": "https://example.org/apply", "description": "Role details", "employment": "fullTime", "contact": " private@example.test ", "consent": true, "captchaToken": "ok"}
 	body, err := json.Marshal(payload)
 	require.NoError(t, err)
 	w := httptest.NewRecorder()
@@ -44,6 +44,29 @@ func TestVacancyApplicationPrivateContactPersistence(t *testing.T) {
 	require.Equal(t, "draft", status)
 	require.Equal(t, "private@example.test", contact)
 	require.False(t, strings.Contains(storedPayload, contact), "contact must not be stored in vacancy JSON")
+	require.Contains(t, storedPayload, `"sourceUrl": "https://example.org/apply"`)
+	var edit vacancyWrite
+	require.NoError(t, json.Unmarshal([]byte(storedPayload), &edit))
+	edit.Status = "published"
+	edit.Version = 1
+	edited, err := json.Marshal(edit)
+	require.NoError(t, err)
+	admin := gin.New()
+	admin.PUT("/:id", func(c *gin.Context) { vacancySave(c, pool, true) })
+	updated := httptest.NewRecorder()
+	admin.ServeHTTP(updated, httptest.NewRequest("PUT", "/"+id, bytes.NewReader(edited)))
+	require.Equal(t, 200, updated.Code, updated.Body.String())
+	var vacancySlug string
+	require.NoError(t, pool.QueryRow(ctx, `SELECT slug FROM vacancies WHERE id=$1`, id).Scan(&vacancySlug))
+	public := httptest.NewRecorder()
+	r.ServeHTTP(public, httptest.NewRequest("GET", "/api/v1/vacancies/"+vacancySlug, http.NoBody))
+	require.Equal(t, 200, public.Code, public.Body.String())
+	require.Contains(t, public.Body.String(), `https://example.org/apply`)
+	require.Contains(t, public.Body.String(), `"experience":"none"`)
+	require.NotContains(t, public.Body.String(), contact)
+	require.NotContains(t, public.Body.String(), "privateContact")
+	_, err = pool.Exec(ctx, `UPDATE vacancies SET status='draft' WHERE id=$1`, id)
+	require.NoError(t, err)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest("GET", "/api/v1/vacancies", http.NoBody))
 	require.Equal(t, 200, w.Code)

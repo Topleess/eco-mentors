@@ -73,7 +73,7 @@ const menteeFaqs: FaqEntry[] = [
     q: t('whatIfAMentorDoesnTReply'),
     a: (
       <p className="my-0">
-        {t('mentorsArePractitionersWithDayJobsSo')}</p>
+        {t('noReplyAnswer')}{' '}<Link href="/feedback">{t('noReplyContact')}</Link>.</p>
     ),
   },
   {

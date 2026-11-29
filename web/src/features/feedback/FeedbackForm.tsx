@@ -89,7 +89,7 @@ export function FeedbackForm(): JSX.Element {
       <fieldset className="grid min-w-0 gap-4" disabled={busy}>
         <div className="grid gap-1.5">
           <label htmlFor="feedback-category" className="text-sm font-semibold">{t('category')}</label>
-          <select id="feedback-category" name="category" required defaultValue="" className="field min-h-11 w-full">
+          <select id="feedback-category" name="category" required defaultValue="" className="field min-h-11 w-full pr-10">
             <option value="" disabled>{t('choose')}</option>
             {feedbackCategories.map(category => <option value={category} key={category}>{t(category)}</option>)}
           </select>

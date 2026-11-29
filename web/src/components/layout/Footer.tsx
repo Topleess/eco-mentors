@@ -24,6 +24,7 @@ export default function Footer(): JSX.Element {
           <Link href="/faq" className="text-[13px] font-medium text-white/75 hover:text-white">
             {t('faq')}
           </Link>
+          <Link href="/vacancies/apply" className="button-secondary min-h-11">{t('postVacancy')}</Link>
           <Link href="/bementor" className="text-[13px] font-medium text-white/75 hover:text-white">
             {t('becomeMentor')}
           </Link>
@@ -35,6 +36,9 @@ export default function Footer(): JSX.Element {
           </Link>
           <Link href="/terms" className="text-[13px] font-medium text-white/75 hover:text-white">
             {t('terms')}
+          </Link>
+          <Link href="/disclaimer" className="text-[13px] font-medium text-white/75 hover:text-white">
+            {t('disclaimer')}
           </Link>
         </nav>
         <span className="flex shrink-0 flex-col items-start gap-3">

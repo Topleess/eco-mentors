@@ -1,6 +1,7 @@
 import type { Messages } from '@/i18n/core'
 
 export const messages = {
+  suggestVacancy: { en: 'Suggest a vacancy', ru: 'Предложить вакансию' },
   visible: { en: 'Your profile is visible', ru: 'Ваш профиль виден' },
   hidden: { en: 'Your profile is hidden', ru: 'Ваш профиль скрыт' },
   liveSearch: { en: 'Live in search', ru: 'Виден в поиске' },

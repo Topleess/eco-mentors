@@ -7,7 +7,7 @@ describe('display-only localized labels', () => {
     expect(translateLabel('ru', 'Экологическая отчётность')).toBe('Экологическая отчётность')
     expect(translateLabel('ru', 'Free')).toBe('Бесплатно')
     expect(translateLabel('ru', '5-10 years')).toBe('5–10 лет')
-    expect(filters.tags).toContain('Экологическая отчётность')
+    expect(filters.tags).toContain('Нефинансовая отчётность')
     expect(Object.keys(filters.byPrice)).toContain('Free')
   })
   it('preserves English and unknown user-created labels', () => {

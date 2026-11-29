@@ -17,7 +17,7 @@ export default function Page({ research }: { research: Research[] }): JSX.Elemen
   const { t } = useTranslation(messages)
   return (
     <>
-      <MetaHeader customTitle={t('title')} customDescription={t('title')} />
+      <MetaHeader customTitle={t('title')} customDescription={t('description')} />
       <NavHeader />
       <main className="mx-auto w-full max-w-6xl px-5 py-12">
         <ResearchCatalog research={research} />

@@ -119,7 +119,7 @@ describe('MentorsList', () => {
     expect(screen.getByText('Tech Lead · StartupXYZ')).toBeInTheDocument()
   })
 
-  it('formats the experience meta ("2-5" → "2–5Y EXP", "10+" → "10+Y EXP")', () => {
+  it('formats the experience meta ("2-5" → "1–5Y EXP", "10+" → "10+Y EXP")', () => {
     render(
       <MentorsList
         mentors={[baseMentor, { ...baseMentor, id: 2, slug: 'x', experience: '2-5' }]}
@@ -129,7 +129,7 @@ describe('MentorsList', () => {
     )
 
     expect(screen.getByText(/10\+Y EXP/)).toBeInTheDocument()
-    expect(screen.getByText(/2–5Y EXP/)).toBeInTheDocument()
+    expect(screen.getByText(/1–5Y EXP/)).toBeInTheDocument()
   })
 
   it('does not expose stored prices, including legacy values', () => {

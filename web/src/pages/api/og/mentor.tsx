@@ -29,6 +29,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ImageResponse } from 'next/og'
+import { displayExperienceRange } from '@/i18n/labels'
 import logger from '@/lib/logger'
 import { withObservability } from '@/lib/with-observability'
 import {
@@ -106,9 +107,8 @@ async function fetchPhoto(mentorId: string, _updatedAt?: string): Promise<ArrayB
   }
 }
 
-/** "2-5" -> "2–5Y EXP", "10+" -> "10+Y EXP" (mirrors the catalog meta row). */
 function experienceLabel(experience: string): string {
-  return `${experience.replace('-', '–')} лет опыта`
+  return `${displayExperienceRange(experience)} лет опыта`
 }
 
 /** First letters of the first two name words (same rule as MentorPortrait). */

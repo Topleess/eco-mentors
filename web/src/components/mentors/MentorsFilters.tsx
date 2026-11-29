@@ -214,41 +214,36 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
     setOpenPanel(key)
   }
 
-  const topicFilterActive =
-    appliedFilters.category.values.length > 0 || appliedFilters.tags.values.length > 0
+  const filterActive = appliedFilters.category.values.length > 0 ||
+    appliedFilters.tags.values.length > 0 || appliedFilters.experience.values.length > 0
 
   const onClickAll = (): void => {
-    if (topicFilterActive) {
-      analytics.event(analytics.events.MENTOR_FILTERS_RESET, { scope: 'topic' })
+    if (filterActive) {
+      analytics.event(analytics.events.MENTOR_FILTERS_RESET, { scope: 'all' })
     }
     appliedFilters.category.reset()
     appliedFilters.tags.set([])
+    appliedFilters.experience.reset()
     setOpenPanel(null)
   }
 
-  const onClickCategory = (category: FilterCategory, target: HTMLElement): void => {
-    const isActive = appliedFilters.category.values.includes(category.label)
-    const key: PanelKey = `cat:${category.label}`
-    if (isActive && openPanel === key) {
-      appliedFilters.category.set(appliedFilters.category.values.filter((value) => value !== category.label))
+  const onClickCategory = (category: FilterCategory): void => {
+    const values = appliedFilters.category.values
+    const isActive = values.includes(category.label)
+    appliedFilters.category.set(isActive ? values.filter((value) => value !== category.label) : [...values, category.label])
+    if (appliedFilters.tags.values.some((tag) => category.tags.includes(tag))) {
       appliedFilters.tags.set(appliedFilters.tags.values.filter((tag) => !category.tags.includes(tag)))
-      trackFilterChange('category', category.label, false)
-      setOpenPanel(null)
-      return
     }
-    if (!isActive) {
-      appliedFilters.category.set([...appliedFilters.category.values, category.label])
-      trackFilterChange('category', category.label, true)
-    }
-    if (category.tags.length > 1) togglePanel(key, target)
-    else if (isActive) {
-      appliedFilters.category.set(appliedFilters.category.values.filter((value) => value !== category.label))
-    }
+    trackFilterChange('category', category.label, !isActive)
   }
 
-  const onClickTag = (tag: string): void => {
+  const onClickTag = (category: FilterCategory, tag: string): void => {
     const values = appliedFilters.tags.values
     const isSelected = values.includes(tag)
+    if (appliedFilters.category.values.includes(category.label)) {
+      appliedFilters.category.set(appliedFilters.category.values.filter((value) => value !== category.label))
+      trackFilterChange('category', category.label, false)
+    }
     appliedFilters.tags.set(isSelected ? values.filter((value) => value !== tag) : [...values, tag])
     trackFilterChange('tag', tag, !isSelected)
   }
@@ -267,13 +262,16 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
   const openCategory = openPanel?.startsWith('cat:')
     ? allFilters.categories.find((category) => `cat:${category.label}` === openPanel)
     : undefined
+  const openCategoryCount = openCategory
+    ? mentors.filter((mentor) => mentor.tags.some((tag) => openCategory.tags.includes(tag))).length
+    : 0
 
   return (
     <div ref={wrapperRef} className="relative">
       {/* Mobile: full-bleed horizontal scroll (sections use px-5/px-8),
           hidden scrollbar; desktop wraps. */}
       <div className="no-scrollbar -mx-5 flex items-center gap-2 overflow-x-auto px-5 py-0.5 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:overflow-x-visible lg:px-0">
-        <Pill label={t('allMentors')} active={!topicFilterActive} onClick={onClickAll} />
+        <Pill label={t('allMentors')} active={!filterActive} onClick={onClickAll} />
 
         {allFilters.categories.map((category) => {
           const isActive = appliedFilters.category.values.includes(category.label)
@@ -285,10 +283,10 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
               key={category.label}
               label={translateLabel(locale, category.label)}
               badgeCount={selectedCount}
-              active={isActive}
+              active={isActive || selectedCount > 0}
               hasChevron={hasDropdown}
               open={openPanel === `cat:${category.label}`}
-              onClick={(target) => onClickCategory(category, target)}
+              onClick={(target) => hasDropdown ? togglePanel(`cat:${category.label}`, target) : onClickCategory(category)}
             />
           )
         })}
@@ -307,9 +305,17 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
 
       {openPanel && (
         <div
-          className="absolute top-full z-20 mt-2 flex animate-dropdown-in flex-col gap-0.5 rounded-card border border-line bg-white p-2 shadow-dropdown"
+          className="absolute top-full z-20 mt-2 flex max-h-[min(55dvh,24rem)] animate-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-card border border-line bg-white p-2 shadow-dropdown [&>button]:shrink-0"
           style={{ left: panelLeft, width: PANEL_WIDTH }}
         >
+          {openCategory && (
+            <PanelItem
+              label={t('wholeDirection')}
+              count={openCategoryCount}
+              selected={appliedFilters.category.values.includes(openCategory.label)}
+              onClick={() => onClickCategory(openCategory)}
+            />
+          )}
           {openCategory &&
             openCategory.tags.map((tag) => (
               <PanelItem
@@ -317,7 +323,7 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
                 label={translateLabel(locale, tag)}
                 count={tagCounts.get(tag) ?? 0}
                 selected={appliedFilters.tags.values.includes(tag)}
-                onClick={() => onClickTag(tag)}
+                onClick={() => onClickTag(openCategory, tag)}
               />
             ))}
 

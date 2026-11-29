@@ -72,3 +72,8 @@ describe.each(['ru', 'en'] as const)('feedback navigation (%s)', (locale) => {
     expect(screen.getByRole('link', { name: locale === 'ru' ? 'Обратная связь' : 'Feedback' })).toHaveAttribute('href', '/feedback')
   })
 })
+
+test('reserves space for the native category select indicator', () => {
+  renderFeedback()
+  expect(screen.getByLabelText('Категория')).toHaveClass('field', 'pr-10')
+})

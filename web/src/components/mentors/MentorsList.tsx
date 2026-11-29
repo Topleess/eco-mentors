@@ -6,6 +6,7 @@ import { imageLoader, updatedAtToVersion } from '@/lib/image-loader'
 import { mentorInitialsClass, mentorPastelGradClass } from '@/lib/mentor-pastel'
 import analytics from '@/lib/analytics'
 import { useTranslation } from '@/i18n'
+import { displayExperienceRange } from '@/i18n/labels'
 import { messages } from '@/i18n/messages/catalog'
 import type { MentorCardItem } from '@/types'
 
@@ -20,10 +21,6 @@ const ENTRANCE_CARD_COUNT = 12
 /** Stagger between entrance cards. */
 const ENTRANCE_STAGGER_MS = 40
 
-/** '2-5' -> '2–5Y EXP', '10+' -> '10+Y EXP' (meta row, Plex Mono CAPS). */
-export function formatExperience(experience: string): string {
-  return `${experience.replace(/-/g, '–').toUpperCase()}Y EXP`
-}
 
 /** Two-letter initials for the no-photo fallback ("Ingrid Johansson" -> "IJ"). */
 function initials(name: string): string {
@@ -165,7 +162,7 @@ function MentorCard({
         </div>
 
         <div className="meta-mono mt-2 text-[10px] text-ink-mute sm:mt-2.5 sm:text-[11px]">
-          {t('cardExperience', { experience: mentor.experience.replace(/-/g, '–').toUpperCase() })}
+          {t('cardExperience', { experience: displayExperienceRange(mentor.experience).toUpperCase() })}
         </div>
       </div>
     </Link>

@@ -32,7 +32,7 @@ it('shows complete detail, back link, unavailable applications and noindex metad
   expect(screen.getByRole('heading', { level: 1, name: 'Эколог-консультант' })).toBeInTheDocument()
   for (const title of ['О вакансии', 'Задачи', 'Требования', 'Условия']) expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Все вакансии' })).toHaveAttribute('href', '/vacancies')
-  expect(screen.getByText('Отклик пока недоступен')).toBeInTheDocument()
+  expect(screen.queryByText('Отклик пока недоступен')).not.toBeInTheDocument()
   expect(screen.getByText('Учебный пример: компания вымышлена.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /отклик/i })).not.toBeInTheDocument()
   expect(screen.getByTestId('seo')).toHaveTextContent('true')

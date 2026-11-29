@@ -1,6 +1,6 @@
 import { createTranslator } from '@/i18n/core'
 import type { Locale } from '@/i18n/core'
-import { translateLabel } from '@/i18n/labels'
+import { displayExperienceRange, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/public-pages'
 import { useEffect } from 'react'
@@ -294,7 +294,7 @@ export default function Mentor({
             <div className="flex flex-col gap-2.5 rounded-panel border border-line px-5 py-[18px]">
               <div className="flex justify-between">
                 <span className="text-[13px] text-ink-soft">{t('experience')}</span>
-                <span className="text-[13px] font-semibold text-ink">{t('experienceYears', { count: mentor.experience })}</span>
+                <span className="text-[13px] font-semibold text-ink">{t('experienceYears', { count: displayExperienceRange(mentor.experience) })}</span>
               </div>
               {mentor.menteeCount > 0 && (
                 <div className="flex justify-between">

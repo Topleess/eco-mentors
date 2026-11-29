@@ -1,4 +1,4 @@
-import { translateLabel } from '@/i18n/labels'
+import { specializationOptionGroups, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/forms'
 import Select, { type MultiValue, type StylesConfig } from 'react-select'
@@ -344,7 +344,7 @@ export default function RegisterMentorForm({
       let current = 0
       ids.forEach((id, index) => {
         const element = document.getElementById(id)
-        if (element && element.getBoundingClientRect().top <= 120) current = index
+        if (element && element.getBoundingClientRect().top <= (parseFloat(getComputedStyle(element).scrollMarginTop) || 0) + 2) current = index
       })
       setCurrentIndex(current)
     }
@@ -372,11 +372,11 @@ export default function RegisterMentorForm({
   const sectionHeadingClass = 'mb-0 text-[22px] leading-[1.1] tracking-[-0.01em]'
 
   return (
-    <div className="lg:flex lg:items-start lg:gap-14">
+    <div className="[--registration-sticky-offset:7rem] lg:flex lg:items-start lg:gap-14 lg:[--registration-sticky-offset:8rem]">
       {/* ── Section rail: desktop-only, sticky (design 04) ─────────────── */}
       <nav
         aria-label={t('formSections')}
-        className="hidden w-[220px] flex-none flex-col gap-0.5 lg:sticky lg:top-6 lg:flex"
+        className="hidden w-[220px] flex-none flex-col gap-0.5 lg:sticky lg:top-[var(--registration-sticky-offset)] lg:flex"
       >
         <div className="mb-2.5 font-display text-[13px] font-extrabold uppercase tracking-[0.04em] text-ink">{' '}{t('becomeMentor')}{' '}</div>
         {sections.map((section, index) => {
@@ -424,7 +424,7 @@ export default function RegisterMentorForm({
         </div>
 
         <form className="space-y-9" onSubmit={handleSubmit(handleFormSubmit)}>
-          <section id="reg-contact" className="scroll-mt-6 space-y-5">
+          <section id="reg-contact" className="scroll-mt-[var(--registration-sticky-offset)] space-y-5">
             <h2 className={sectionHeadingClass}>{' '}{t('contactSectionNumbered')}{' '}</h2>
 
             <div className="grid gap-5 sm:grid-cols-2">
@@ -541,7 +541,7 @@ export default function RegisterMentorForm({
             </div>
           </section>
 
-          <section id="reg-profile" className="scroll-mt-6 space-y-5">
+          <section id="reg-profile" className="scroll-mt-[var(--registration-sticky-offset)] space-y-5">
             <h2 className={sectionHeadingClass}>{' '}{t('profileSectionNumbered')}{' '}</h2>
 
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -698,7 +698,7 @@ export default function RegisterMentorForm({
             </div>
           </section>
 
-          <section id="reg-expertise" className="scroll-mt-6 space-y-5">
+          <section id="reg-expertise" className="scroll-mt-[var(--registration-sticky-offset)] space-y-5">
             <h2 className={sectionHeadingClass}>{' '}{t('expertiseSectionNumbered')}{' '}</h2>
 
             <div>
@@ -732,7 +732,7 @@ export default function RegisterMentorForm({
                         field.onChange(newValue.map((opt) => opt.value))
                       }
                     }}
-                    options={tagsToOptions(filters.tags, locale)}
+                    options={specializationOptionGroups(locale)}
                     closeMenuOnSelect={false}
                     placeholder={t('selectTags')}
                     noOptionsMessage={() => t('noOptions')}
@@ -831,7 +831,7 @@ export default function RegisterMentorForm({
             </div>
           </section>
 
-          <section id="reg-scheduling" className="scroll-mt-6 space-y-5">
+          <section id="reg-scheduling" className="scroll-mt-[var(--registration-sticky-offset)] space-y-5">
             <h2 className={sectionHeadingClass}>{' '}{t('schedulingSection')}{' '}</h2>
 
             <div>

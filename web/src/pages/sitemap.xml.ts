@@ -54,6 +54,7 @@ const _getServerSideProps: GetServerSideProps = async ({ res }) => {
     { page: 'research' },
     { page: 'privacy' },
     { page: 'terms' },
+    { page: 'disclaimer' },
   ]
 
   // /mentors/<tag> 404s (notFound: true) with zero visible mentors, so only

@@ -16,5 +16,5 @@ export async function getServerSideProps({ res }: { res: Pick<ServerResponse, 's
 
 export default function Vacancies({ vacancies }: { vacancies: Vacancy[] }): JSX.Element {
   const { t } = useTranslation(messages)
-  return <><Head><title>{pageTitle(t('title'))}</title></Head><MetaHeader customTitle={t('title')} customDescription={t('notice')} noIndex /><NavHeader /><main className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:pt-12"><VacancyCatalog vacancies={vacancies} /></main><Footer /></>
+  return <><Head><title>{pageTitle(t('title'))}</title></Head><MetaHeader customTitle={t('title')} customDescription={t('title')} noIndex /><NavHeader /><main className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:pt-12"><VacancyCatalog vacancies={vacancies} /></main><Footer /></>
 }
