@@ -30,3 +30,11 @@ it('offers vacancy submission in the footer without removing FAQ and Telegram', 
   expect(screen.getByRole('link', { name: 'Вопросы и ответы' })).toHaveAttribute('href', '/faq')
   expect(screen.getByRole('link', { name: 'Telegram' })).toHaveAttribute('href', 'https://t.me/EcoCartaMsk')
 })
+
+it('styles the vacancy link like the other footer navigation links', () => {
+  render(<I18nProvider locale="ru"><Footer /></I18nProvider>)
+  const nav = within(screen.getByRole('navigation'))
+  const vacancy = nav.getByRole('link', { name: 'Разместить вакансию' })
+  expect(vacancy.className).toBe(nav.getByRole('link', { name: 'Стать ментором' }).className)
+  expect(vacancy).not.toHaveClass('button-secondary')
+})
