@@ -28,6 +28,13 @@ it('renders the Russian homepage and Russian mentor plurals', () => {
   expect(screen.getByRole('button', {name:'Найти ментора'})).toBeInTheDocument()
 })
 
+it('moves focus to the catalog when the centered search form is submitted', () => {
+  render(<I18nProvider locale="ru"><Home pageMentors={[]} /></I18nProvider>)
+  const search = screen.getByRole('search', { name: 'Поиск менторов' })
+  fireEvent.submit(search)
+  expect(screen.getByRole('heading', { name: 'Каталог менторов', level: 2 })).toHaveFocus()
+})
+
 it('renders Russian public application success guidance', async () => {
   jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({success:true, mentorId:'fixture'}) })
