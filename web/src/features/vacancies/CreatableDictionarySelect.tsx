@@ -18,11 +18,21 @@ export function CreatableDictionarySelect({ label, kind, items, value, onChange,
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const name = query.trim().replace(/\s+/g, ' ')
-  const known = items.find(item => normalize(item.name) === normalize(name))
-  const visible = items.filter((item, index) => items.findIndex(other => normalize(other.name) === normalize(item.name)) === index && normalize(item.name).includes(normalize(query)))
-  const canCreate = !!name && !known
-  const count = visible.length + Number(canCreate)
+  const search = normalize(name)
   const selected = items.find(item => item.id === value)
+  const matches = new Map<string, DictionaryEntry>()
+  for (const item of items) {
+    const key = normalize(item.name)
+    if (!key.includes(search)) continue
+    const previous = matches.get(key)
+    if (!previous || (item.active && !previous.active) || (item.active === previous.active && item.id === value)) {
+      matches.set(key, item)
+    }
+  }
+  const visible = [...matches.values()]
+  if (selected && !selected.active && matches.get(normalize(selected.name))?.active) visible.push(selected)
+  const canCreate = !!name && !matches.has(search)
+  const count = visible.length + Number(canCreate)
   const close = (focus = false) => { setOpen(false); if (focus) trigger.current?.focus() }
   useEffect(() => {
     if (!open) return
@@ -48,7 +58,7 @@ export function CreatableDictionarySelect({ label, kind, items, value, onChange,
   }
   return <div ref={root} className="relative grid gap-2 text-sm font-medium" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) close() }}>
     <span id={`${id}-label`}>{label}</span>
-    <button ref={trigger} type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined} className="field flex min-h-11 w-full items-center justify-between gap-2 text-left text-base" onClick={() => { if (open) close(); else { if (!error && !pending) setQuery(''); setActive(-1); setOpen(true) } }} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); setActive(-1) } }}><span>{selected ? `${selected.name}${!selected.active ? ` (${t('inactive')})` : ''}` : t('choose')}</span><span aria-hidden="true">⌄</span></button>
+    <button ref={trigger} type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined} className="field flex min-h-11 w-full items-center justify-between gap-2 text-left text-base" onClick={() => { if (open) close(); else { if (!error && !pending) setQuery(''); setActive(-1); setOpen(true) } }} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); setActive(-1) } }}><span>{selected ? `${selected.name}${!selected.active ? ` (${t('inactive')})` : ''}` : t('choose')}</span><svg width="9" height="6" viewBox="0 0 9 6" fill="none" aria-hidden="true" className={`shrink-0 transition-transform duration-120 ${open ? 'rotate-180' : ''}`}><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
     {open && <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-panel border border-line bg-white p-2 shadow-dropdown motion-safe:animate-dropdown-in">
       <input ref={input} role="combobox" aria-label={`${t('search')}: ${label}`} aria-expanded="true" aria-autocomplete="list" aria-controls={`${id}-list`} aria-activedescendant={active >= 0 && active < count ? `${id}-option-${active}` : undefined} disabled={pending} className="field min-h-11 w-full text-base" value={query} onChange={event => { setQuery(event.target.value); setActive(-1); setError('') }} onKeyDown={event => {
         if (event.key === 'Escape') { event.preventDefault(); close(true) }

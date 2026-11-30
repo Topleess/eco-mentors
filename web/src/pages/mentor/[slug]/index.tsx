@@ -1,6 +1,6 @@
 import { createTranslator } from '@/i18n/core'
 import type { Locale } from '@/i18n/core'
-import { translateLabel } from '@/i18n/labels'
+import { displayExperienceRange, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/public-pages'
 import { useEffect } from 'react'
@@ -9,8 +9,6 @@ import Head from 'next/head'
 import type { GetServerSideProps, InferGetServerSidePropsType } from 'next'
 import { Footer, HtmlContent, MetaHeader, NavHeader } from '@/components'
 import MentorPortrait from '@/components/ui/MentorPortrait'
-import PriceBadge from '@/components/ui/PriceBadge'
-import { parsePrice } from '@/lib/price'
 import { priceTierLabel } from '@/config/filters'
 import { getOneMentorBySlug } from '@/server/mentors-data'
 import constants from '@/config/constants'
@@ -83,7 +81,7 @@ const _getServerSideProps: GetServerSideProps<MentorPageProps> = async (context)
   // Absolute URLs for social scrapers (og:url / og:image must not be
   // relative). BASE_URL ends with a slash; the ?v= version busts scraper
   // caches when the profile (photo) changes.
-  const base = constants.BASE_URL ?? 'https://openmentor.io/'
+  const base = constants.BASE_URL
   const version = updatedAtToVersion(mentor.updatedAt)
   const ogImageUrl = `${base}api/og/mentor?slug=${encodeURIComponent(mentor.slug)}${
     version !== undefined ? `&v=${version}` : ''
@@ -136,29 +134,6 @@ function AvailabilityMeta({ isVisible }: { isVisible: boolean }): JSX.Element {
         }
       />
       {isVisible ? t('available') : t('paused')}
-    </span>
-  )
-}
-
-/** Big price value for the sidebar card / mobile CTA bar. */
-function PriceValue({ price, size }: { price: string; size: 'lg' | 'sm' }): JSX.Element {
-  const kind = parsePrice(price)?.kind
-
-  if (kind === 'free' || kind === 'negotiable') {
-    return <PriceBadge price={price} />
-  }
-
-  return (
-    <span
-      className={
-        size === 'lg'
-          ? price.length <= 8
-            ? 'font-name text-2xl font-bold leading-tight text-brand-navy'
-            : 'font-name text-lg font-bold leading-tight text-brand-navy'
-          : 'font-name text-[19px] font-bold leading-tight text-brand-navy'
-      }
-    >
-      {price}
     </span>
   )
 }
@@ -277,6 +252,8 @@ export default function Mentor({
             sizes="100vw"
             priority
             className="h-[270px]"
+            photoInsetClassName="inset-0"
+            imageFit="cover"
           />
           <span className="meta-mono absolute left-3.5 top-3.5 rounded-md bg-white/90 px-2 py-1 text-[10px] tracking-[0.05em] text-brand-navy">
             {metaLead}
@@ -287,7 +264,7 @@ export default function Mentor({
         </div>
 
         <div className="mx-auto flex max-w-[1200px] animate-rise-in items-start gap-11 px-5 pb-14 pt-5 md:px-8 md:pt-11 lg:px-16">
-          {/* Sidebar (desktop): sticky photo + price + details cards. */}
+          {/* Sidebar (desktop): sticky photo + action + details cards. */}
           <aside className="sticky top-6 hidden w-[320px] flex-none flex-col gap-[18px] md:flex">
             <div className="overflow-hidden rounded-panel border border-line">
               <MentorPortrait
@@ -296,6 +273,8 @@ export default function Mentor({
                 sizes="320px"
                 priority
                 className="h-[310px]"
+                photoInsetClassName="inset-0"
+                imageFit="cover"
               />
               <div className="flex items-center justify-between border-t border-line bg-white px-[18px] py-3.5">
                 <span className="meta-mono text-ink-mute">{metaLead}</span>
@@ -304,12 +283,6 @@ export default function Mentor({
             </div>
 
             <div className="flex flex-col gap-3 rounded-panel border border-line bg-white p-5">
-              <div className="flex items-baseline justify-between">
-                <span className="font-display text-sm font-extrabold uppercase tracking-[0.02em] text-ink">
-                  {t('price')}</span>
-                <PriceValue price={mentor.price} size="lg" />
-              </div>
-
               {mentor.isVisible ? (
                 <Link href={contactHref} className="button w-full py-[15px] text-[15px]">
                   {t('sendRequest')}</Link>
@@ -325,7 +298,7 @@ export default function Mentor({
             <div className="flex flex-col gap-2.5 rounded-panel border border-line px-5 py-[18px]">
               <div className="flex justify-between">
                 <span className="text-[13px] text-ink-soft">{t('experience')}</span>
-                <span className="text-[13px] font-semibold text-ink">{t('experienceYears', { count: mentor.experience })}</span>
+                <span className="text-[13px] font-semibold text-ink">{t('experienceYears', { count: displayExperienceRange(mentor.experience) })}</span>
               </div>
               {mentor.menteeCount > 0 && (
                 <div className="flex justify-between">
@@ -428,10 +401,6 @@ export default function Mentor({
       {/* Mobile: sticky bottom CTA bar (design 02 · 390). */}
       {mentor.isVisible && (
         <div className="sticky bottom-0 z-10 flex items-center gap-2.5 border-t border-line bg-white/[0.94] px-5 py-3 backdrop-blur-md md:hidden">
-          <div className="flex-none">
-            <div className="text-[11px] text-ink-soft">{t('perSession')}</div>
-            <PriceValue price={mentor.price} size="sm" />
-          </div>
           <Link href={contactHref} className="button flex-1 py-[15px] text-[15px]">
             {t('sendRequest')}</Link>
         </div>

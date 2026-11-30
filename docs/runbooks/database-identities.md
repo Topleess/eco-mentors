@@ -110,12 +110,81 @@ Notes that save time:
   `permission denied for schema public`), the migration is doing DDL the migrator
   role was not granted. Roll back step 5, land the grant as a new additive
   migration, then retry — do not grant it by hand on the VM, or the next fresh
-  database will not have it.
+  database will not have it. For migrations `000032` and `000033`, use the
+  scoped preparation below before deploying rather than switching the migrator DSN.
 - **Step 5 is what makes a fresh database need a different bring-up.** From here
   on, a new postgres volume (staging clone, DR rebuild) cannot converge on this
   `.env` — `migrate` cannot authenticate as a role that no `initdb` created, and
   the stack blocks behind it. The three-step fresh-database path is in
   "Afterwards" below; read it *before* you need it at 3 a.m.
+
+### Prepare a scoped upgrade across `000032` and `000033`
+
+If the bootstrap identity ran past `000012`, it can still own tables that
+were created later, including `public.vacancy_industries` from `000016`.
+Schema `CREATE` does not grant access to that table. `000033` needs `SELECT (id)`
+to read matching or newly inserted IDs and `REFERENCES (id)` to create the
+choice table's foreign key, in addition to the seed privileges used by `000032`.
+Before launching a release with `000033` pending (including `000031` → `000033`),
+check the migration state and effective permissions on the target database:
+
+```sql
+SELECT version, dirty FROM public.schema_migrations;
+
+WITH required (privilege, column_name) AS (VALUES
+  ('SELECT', 'id'), ('SELECT', 'name'), ('SELECT', 'active'),
+  ('INSERT', 'slug'), ('INSERT', 'name'), ('INSERT', 'active'),
+  ('REFERENCES', 'id')
+), missing AS (
+  SELECT string_agg(format('%s (%I)', privilege, column_name), ', '
+                    ORDER BY privilege, column_name) AS grants
+  FROM required
+  WHERE NOT has_column_privilege('om_migrate', 'public.vacancy_industries',
+                                 column_name, privilege)
+)
+SELECT tableowner, grants IS NULL AS ready, grants AS missing_grants
+FROM pg_tables
+CROSS JOIN missing
+WHERE schemaname = 'public' AND tablename = 'vacancy_industries';
+```
+
+If `dirty = true`, stop; changing permissions does not clear a failed migration.
+If clean but not ready, record `missing_grants` and have the table owner apply
+and commit only those column grants. If all seven are missing, use:
+
+```sql
+GRANT SELECT (id, name, active), INSERT (slug, name, active), REFERENCES (id)
+ON public.vacancy_industries TO om_migrate;
+```
+
+Keep the migrate DSN on `om_migrate`; do not transfer ownership or grant broad
+table access. Recheck `ready` before migrating; a failed attempt can mark a
+version dirty even if no changes were applied. After the scoped migrate service
+exits successfully, confirm `version = 33` (for a release targeting `000033`)
+and `dirty = false`. As the table owner, revoke only the privileges you added,
+not any pre-existing grants. If all seven were added, use:
+
+```sql
+REVOKE SELECT (id, name, active), INSERT (slug, name, active), REFERENCES (id)
+ON public.vacancy_industries FROM om_migrate;
+```
+
+Fresh bootstrap through `000033` and already-ready scoped upgrades need no
+temporary grants. Both down migrations keep the dictionary rows and vacancy
+assignments; repeat the permissions check before reapplying the up migrations.
+
+`000033` runs as one SQL batch; it does not commit a caller's transaction.
+If the batch fails, its schema, grant and seed changes roll back. The migration
+runner records `33, dirty = true` separately on failure; do not assume the
+ledger will still show `32`, or clear it without inspecting the schema.
+Run `cd api && ./scripts/migration-000033-test.sh` to check this and the scoped
+`31 → 33` upgrade in disposable PostgreSQL containers.
+
+The choice table overrides the default runtime grants: `om_api` can read it and
+insert `industry_id`, but cannot set `sheet_name`; `om_worker` has no direct
+access. Existing dictionary ACLs and foreign-key cascades are unchanged. A
+database already at clean `33` will not pick up an edit to `000033`; apply any
+needed ACL correction separately rather than rerunning the seed.
 
 ## Step 6 — narrow the monitoring role (optional, separate)
 

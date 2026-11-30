@@ -19,7 +19,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export default function About(): JSX.Element {
-  const { t } = useTranslation(messages)
+  const { t, locale } = useTranslation(messages)
   const title = pageTitle(t('aboutPageTitle'))
 
   return (
@@ -34,7 +34,7 @@ export default function About(): JSX.Element {
 
       <Section className="border-b border-line bg-surface" id="header">
         <div className="mx-auto max-w-[720px] py-4 text-center sm:py-8">
-          <p className="meta-mono my-0 text-ink-mute">{t('openmentorIoAbout')}</p>
+          <p className="meta-mono my-0 text-ink-mute">{locale === 'en' ? 'eco-mentors · About' : 'eco-mentors · О проекте'}</p>
           <h1 className="my-0 mt-3 text-3xl sm:text-[40px]">
             {t('peopleHelpingPeople')} <span className="text-brand-cobalt">{t('grow')}</span>
           </h1>
@@ -43,50 +43,20 @@ export default function About(): JSX.Element {
       </Section>
 
       <main className="mx-auto w-full max-w-[720px] px-5 pb-16 pt-8 sm:pb-24 sm:pt-12">
-        <Block title={t('whyThisExists')}>
-          <p className="my-0">{t('almostEveryoneWhoGrewInTechCan')}</p>
-          <p className="my-0">{t('openmentorMakesThoseConversationsEasyToStart')}</p>
-        </Block>
-
-        <Block title={t('communityFirst')}>
-          <p className="my-0">{t('thisIsCommunityHelpOrganizedNotA')}</p>
-          <p className="my-0">
-            {t('theRunningCostsServersAndEmailEssentially')}{' '}
-            <Link href="/donate">{t('donations')}</Link> {t('fromPeopleWhoFindThePlatformUseful')}
-          </p>
-        </Block>
-
-        <Block title={t('lightweightByDesign')}>
-          <p className="my-0">{t('ourJobIsToMakeTheConnection')}</p>
-          <p className="my-0">{t('paymentsFollowTheSamePrincipleIfA')}</p>
-        </Block>
-
-        <Block title={t('realPractitioners')}>
-          <p className="my-0">{t('theMentorsHereAreWorkingProfessionalsSharing')}</p>
-          <p className="my-0">
-            {t('soundLikeYou')} <Link href="/bementor">{t('becomeAMentor')}</Link>{' '}
-            {t('freeMentoringIsWarmlyEncouraged')}
-          </p>
+        <Block title={t('aboutProjectHeading')}>
+          <p className="my-0">{locale === 'en' ? 'The EcoMentors platform is a space for career development in ecology: it helps specialists of all ages navigate professions, see real opportunities and build their professional path.' : 'Платформа EcoMentors — пространство для карьерного развития в экологической сфере: она помогает специалистам любого возраста сориентироваться в профессиях, увидеть реальные возможности и выстроить свой профессиональный путь.'}{' '}{locale === 'en' ? 'The platform is an integral part of the EcoCareer Laboratory project, which brings together different tools for supporting environmental specialists and makes development in the field clear and accessible.' : 'Платформа органично входит в проект «Лаборатория ЭкоКарьеры», который объединяет разные инструменты поддержки экоспециалистов и делает развитие в отрасли понятным и доступным.'}</p>
+          <p className="my-0">{locale === 'en' ? 'The project offers the following resources:' : 'В рамках проекта доступны такие ресурсы:'}</p>
+          <p className="my-0">• <a href="https://ecocareerguide.ru/" target="_blank" rel="noopener noreferrer">{locale === 'en' ? 'Guide to environmental professions' : 'Гайд по экологическим профессиям'}</a>{locale === 'en' ? ' — a website with structured information about areas and branches of the field: it helps explain which professions exist, how they differ and what skills they require.' : ' — сайт со структурированной информацией о направлениях и ответвлениях сферы: он помогает разобраться, какие профессии существуют, чем они отличаются и какие навыки для них нужны.'}</p>
+          <p className="my-0">• <a href="https://t.me/EcoCartaMsk" target="_blank" rel="noopener noreferrer">{locale === 'en' ? 'EcoCareer Laboratory Telegram channel' : 'Telegram‑канал «Лаборатория ЭкоКарьеры»'}</a>{locale === 'en' ? ' — it publishes weekly vacancy roundups by industry, news and important labor market trends, as well as EcoCareer Advice with practical recommendations for developing skills and managing your career path.' : ' — в нём публикуют еженедельные подборки вакансий по отраслям, новости и важные тренды рынка труда, а также рубрику «Советы экокарьеры» с практическими рекомендациями по развитию компетенций и управлению карьерным маршрутом.'}</p>
+          <p className="my-0">• <a href="https://rutube.ru/video/e1b2aea3244dca0f496f12531c4cab7c/" target="_blank" rel="noopener noreferrer">{locale === 'en' ? 'Recordings of meetings with experts' : 'Видеозаписи встреч с экспертами'}</a>{locale === 'en' ? ' — specialists share their career stories: these materials provide real-life context and show how actual career paths in ecology take shape.' : ' — истории специалистов об их карьерном пути: такие материалы дают живой контекст и показывают, как строятся реальные траектории в экологии.'}</p>
+          <p className="my-0"><Link href="/donate">{locale === 'en' ? 'Support the project' : 'Поддержать проект'}</Link></p>
+          <p className="my-0">{locale === 'en' ? 'All these tools complement one another: they help you find suitable opportunities, learn from professionals and make informed decisions about your development, as well as obtain information.' : 'Все эти инструменты дополняют друг друга: с их помощью можно не только получать информацию, но и находить подходящие возможности, учиться на опыте профессионалов и принимать взвешенные решения о своём развитии.'}{' '}{locale === 'en' ? 'You can use all the project resources freely — they were created to make career paths in ecology more transparent and manageable.' : 'Вы можете свободно пользоваться всеми ресурсами проекта — они созданы, чтобы сделать карьерный путь в экологической сфере более прозрачным и управляемым.'}</p>
         </Block>
 
         <Block title={t('openByNature')}>
-          <p className="my-0">
-            {t('openmentorIsACommunityProjectAndThe')}{' '}
-            <a href={SOURCE_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
-              {t('openSource')}
-            </a>{' '}
-            {t('agplTheCatalogTheDashboardThisVery')}{' '}
-            <a href="https://getmentor.dev" target="_blank" rel="noopener noreferrer">
-              getmentor.dev
-            </a>
-            {t('theRussianLanguageCommunityThatProvedThousands')}
-          </p>
-          <p className="my-0">
-            {t('questionsIdeasOrSomethingBrokenWriteTo')}{' '}
-            <a href="mailto:hello@openmentor.io">hello@openmentor.io</a>{' '}
-            {t('aHumanReadsEveryEmailMorePractical')} <Link href="/faq">{t('faq')}</Link>.
-          </p>
+          <p className="my-0">{t('sourceAttribution')} <a href={SOURCE_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">{t('openSource')}</a>.</p>
         </Block>
+
 
         {/* ── CTA band ─────────────────────────────────────────────────── */}
         <div className="mt-12 flex flex-col items-center gap-3 rounded-panel bg-pastel-sky-grad px-5 py-7 text-center sm:mt-14 sm:px-8 sm:py-9">

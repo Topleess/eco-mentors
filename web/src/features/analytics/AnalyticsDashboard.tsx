@@ -46,7 +46,7 @@ function useSource<T>(source: string, range: DateRange, revision: number) {
   }, [source, range.startDate, range.endDate, revision])
   return state
 }
-const colors = ['#2F5EFF', '#0E7A70', '#E5484D']
+const colors = ['#246B20', '#000000', '#B42318']
 export function AnalyticsDashboard(): JSX.Element {
   const locale = useLocale()
   const ru = locale === 'ru'
@@ -138,7 +138,7 @@ export function AnalyticsDashboard(): JSX.Element {
           {rows.length > 0 && (
             <button
               type="button"
-              className="button-ghost px-2 py-2 text-xs"
+              className="button-ghost min-h-11 px-2 py-2 text-xs"
               onClick={() =>
                 downloadCsv(
                   `analytics-${range.startDate}-${range.endDate}.csv`,
@@ -329,7 +329,7 @@ export function AnalyticsDashboard(): JSX.Element {
           </div>
           <button
             type="button"
-            className="button-secondary px-4 py-2 text-sm"
+            className="button-secondary min-h-11 px-4 py-2 text-sm"
             onClick={() => setRevision((value) => value + 1)}
           >
             {l('Обновить', 'Refresh')}
@@ -346,40 +346,38 @@ export function AnalyticsDashboard(): JSX.Element {
             apply(draft)
           }}
         >
-          <div className="flex gap-2">
-            {[7, 30, 90].map((days) => (
-              <button
-                key={days}
-                type="button"
-                className="button-ghost whitespace-nowrap px-3 py-3 text-sm"
-                aria-pressed={JSON.stringify(range) === JSON.stringify(analyticsPreset(days))}
-                onClick={() => apply(analyticsPreset(days))}
-              >
-                {days} {l('дней', 'days')}
-              </button>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {[7, 30, 90].map((days) => {
+              const preset = analyticsPreset(days)
+              const selected = range.startDate === preset.startDate && range.endDate === preset.endDate
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  className={`button-ghost min-h-11 whitespace-nowrap px-3 py-3 text-sm ${selected ? 'bg-surface text-ink' : ''}`}
+                  aria-pressed={selected}
+                  onClick={() => apply(preset)}
+                >
+                  {days} {l('дней', 'days')}
+                </button>
+              )
+            })}
+          </div>
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto">
+            {(['startDate', 'endDate'] as const).map((key) => (
+              <label key={key} className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-ink-soft">
+                {key === 'startDate' ? l('С', 'From') : l('По', 'To')}
+                <input
+                  type="date"
+                  className="field min-h-11 w-full min-w-0 px-2 text-sm accent-brand-cobalt [color-scheme:light] sm:px-4"
+                  value={draft[key]}
+                  onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+                  required
+                />
+              </label>
             ))}
           </div>
-          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-ink-soft">
-            {l('С', 'From')}
-            <input
-              type="date"
-              className="field w-full text-sm"
-              value={draft.startDate}
-              onChange={(event) => setDraft({ ...draft, startDate: event.target.value })}
-              required
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-ink-soft">
-            {l('По', 'To')}
-            <input
-              type="date"
-              className="field w-full text-sm"
-              value={draft.endDate}
-              onChange={(event) => setDraft({ ...draft, endDate: event.target.value })}
-              required
-            />
-          </label>
-          <button type="submit" className="button px-4 py-3 text-sm">
+          <button type="submit" className="button min-h-11 w-full px-4 py-3 text-sm sm:w-auto">
             {l('Применить', 'Apply')}
           </button>
         </form>

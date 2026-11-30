@@ -119,7 +119,7 @@ describe('MentorsList', () => {
     expect(screen.getByText('Tech Lead · StartupXYZ')).toBeInTheDocument()
   })
 
-  it('formats the experience meta ("2-5" → "2–5Y EXP", "10+" → "10+Y EXP")', () => {
+  it('formats the experience meta ("2-5" → "1–5Y EXP", "10+" → "10+Y EXP")', () => {
     render(
       <MentorsList
         mentors={[baseMentor, { ...baseMentor, id: 2, slug: 'x', experience: '2-5' }]}
@@ -129,94 +129,34 @@ describe('MentorsList', () => {
     )
 
     expect(screen.getByText(/10\+Y EXP/)).toBeInTheDocument()
-    expect(screen.getByText(/2–5Y EXP/)).toBeInTheDocument()
+    expect(screen.getByText(/1–5Y EXP/)).toBeInTheDocument()
   })
 
-  it('renders the amount in navy, FREE in mint ink, and NEGOTIABLE muted', () => {
-    render(
-      <MentorsList
-        mentors={[
-          baseMentor,
-          { ...baseMentor, id: 2, slug: 'free-mentor', price: 'Free' },
-          { ...baseMentor, id: 3, slug: 'nego-mentor', price: 'Negotiable' },
-          { ...baseMentor, id: 4, slug: 'top-mentor', price: '$1000' },
-        ]}
-        hasMore={false}
-        onClickMore={() => {}}
-      />
-    )
-
-    expect(screen.getByText('$100')).toHaveClass('text-brand-navy')
-    // The canonical stored spelling, deliberately NOT '$1,000': every other
-    // surface (profile page, contact recap, email) renders the stored form,
-    // and the card must agree with the page it links to.
-    expect(screen.getByText('$1000')).toHaveClass('text-brand-navy')
-    expect(screen.getByText('FREE')).toHaveClass('text-mint-ink')
-    expect(screen.getByText('NEGOTIABLE')).toBeInTheDocument()
-  })
-
-  // A value predating the grammar (D87) can no longer be stored, but if one
-  // reaches the card it is shown verbatim rather than relabelled: telling a
-  // mentee the price is negotiable when the mentor wrote something else is a
-  // worse failure than an odd-looking string.
-  it('renders a price outside the grammar verbatim rather than as NEGOTIABLE', () => {
-    render(
-      <MentorsList
-        mentors={[{ ...baseMentor, id: 5, slug: 'legacy-mentor', price: '$150 / hour' }]}
-        hasMore={false}
-        onClickMore={() => {}}
-      />
-    )
-
-    expect(screen.getByText('$150 / hour')).toBeInTheDocument()
-    expect(screen.queryByText('NEGOTIABLE')).not.toBeInTheDocument()
+  it('does not expose stored prices, including legacy values', () => {
+    const { container } = render(<MentorsList mentors={[baseMentor, { ...baseMentor, id: 2, slug: 'legacy', price: '$150 / hour' }, { ...baseMentor, id: 3, slug: 'negotiable', price: 'Negotiable' }]} hasMore={false} onClickMore={() => {}} />)
+    expect(container.textContent).not.toMatch(/\$100|\$150|negotiable/i)
   })
 
   describe('photo states', () => {
-    it('renders the hero cut-out (multiply blend) when photoStyle is "hero"', () => {
+    const photoStyles = ['hero', 'frame', undefined] as const
+    it.each(photoStyles)('fills the catalog photo panel for photoStyle %s', (photoStyle) => {
       render(
         <MentorsList
-          mentors={[{ ...baseMentor, photoStyle: 'hero' }]}
+          mentors={[{ ...baseMentor, photoStyle }]}
           hasMore={false}
           onClickMore={() => {}}
         />
       )
 
       const img = within(getCard(/John Doe/i)).getByRole('presentation')
-      expect(img).toHaveClass('mix-blend-multiply')
+      expect(img).toHaveStyle({ objectFit: 'cover' })
+      expect(img.parentElement).toHaveClass('inset-0')
+      expect(img).toHaveAttribute('alt', '')
       // Images are keyed by the immutable mentor UUID, not the slug.
       expect(img).toHaveAttribute('src', 'https://storage.example.com/rec1-large.jpg')
     })
 
-    it('renders the arch-masked tile (fallback A) when photoStyle is absent', () => {
-      render(
-        <MentorsList
-          mentors={[{ ...baseMentor }]}
-          hasMore={false}
-          onClickMore={() => {}}
-        />
-      )
-
-      const img = within(getCard(/John Doe/i)).getByRole('presentation')
-      expect(img).toHaveClass('rounded-t-panel')
-      expect(img).not.toHaveClass('mix-blend-multiply')
-    })
-
-    it('renders the arch-masked tile when photoStyle is "frame"', () => {
-      render(
-        <MentorsList
-          mentors={[{ ...baseMentor, photoStyle: 'frame' }]}
-          hasMore={false}
-          onClickMore={() => {}}
-        />
-      )
-
-      expect(within(getCard(/John Doe/i)).getByRole('presentation')).toHaveClass('rounded-t-panel')
-    })
-
-    it('falls back to hash-colored initials (fallback B) when the photo fails to load', () => {
-      // The payload carries no photo URL — the card always attempts the
-      // slug-keyed image and swaps to initials on load error.
+    it('falls back to hash-colored initials when the photo fails to load', () => {
       render(<MentorsList mentors={[baseMentor]} hasMore={false} onClickMore={() => {}} />)
 
       const card = getCard(/John Doe/i)

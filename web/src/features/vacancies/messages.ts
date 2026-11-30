@@ -62,7 +62,7 @@ export const messages = {
     "en": "Entry level / up to 1 year"
   },
   "middle": {
-    "ru": "Опыт 1–3 года",
+    "ru": "1–3 года",
     "en": "1–3 years of experience"
   },
   "senior": {
@@ -81,6 +81,16 @@ export const messages = {
     "ru": "Стажировка",
     "en": "Internship"
   },
+  none: { ru: 'Нет опыта', en: 'No experience' },
+  years3to6: { ru: '3–6 лет', en: '3–6 years' },
+  years6plus: { ru: '6+ лет', en: '6+ years' },
+  applyLink: { ru: 'Перейти к вакансии', en: 'View vacancy' },
+  sourceUrl: { ru: 'Публичная ссылка на вакансию (необязательно)', en: 'Public vacancy link (optional)' },
+  livePreview: { ru: 'Предпросмотр вакансии', en: 'Vacancy preview' },
+  fictionalVacancy: { ru: 'Вымышленная вакансия, не предложение о работе.', en: 'Fictional vacancy; not a job offer.' },
+  sourceLinkInvalid: { ru: 'Укажите действительную ссылку, которая начинается с https:// или http:// и не содержит логина и пароля.', en: 'Enter a valid link starting with https:// or http://, without a username or password.' },
+  sourceLinkNotSaved: { ru: 'Ссылка не сохранилась. Скопируйте её и обновите страницу перед повторной попыткой.', en: 'The link wasn’t saved. Copy it and refresh the page before trying again.' },
+  experience: { ru: 'Опыт работы', en: 'Experience' },
   salaryFrom: { ru: 'от {amount}', en: 'from {amount}' },
   salaryTo: { ru: 'до {amount}', en: 'up to {amount}' },
   search: { ru: 'Поиск по должности, компании или городу', en: 'Search title, company or city' },

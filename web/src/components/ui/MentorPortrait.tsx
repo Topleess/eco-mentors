@@ -5,16 +5,6 @@ import { imageLoader, updatedAtToVersion } from '@/lib/image-loader'
 import { mentorInitialsClass, mentorPastelGradClass } from '@/lib/mentor-pastel'
 import type { MentorBase } from '@/types'
 
-/**
- * Mentor portrait block (redesign 02/03 + component sheet "full state set").
- *
- * Renders the mentor photo on the mentor's deterministic pastel gradient
- * with one of three treatments:
- * - 'hero'  — cut-out photo, bottom-anchored, multiply blend + contrast
- * - 'frame' — uncut photo, arch mask (rounded top) + white keyline
- * - initials fallback — navy/cobalt circle (by hash) when there is no photo
- */
-
 /** First letters of the first two name words, e.g. "Ingrid Johansson" -> "IJ". */
 export function mentorInitials(name: string): string {
   return name
@@ -37,6 +27,9 @@ interface MentorPortraitProps {
   priority?: boolean
   /** Wrapper classes — must set a height (e.g. 'h-[310px]'). */
   className?: string
+  /** Insets for a panel with its own overlaid controls. */
+  photoInsetClassName?: string
+  imageFit?: 'contain' | 'cover'
   /** Size of the photo box inside the pastel block ('hero' treatment). */
   heroBoxClassName?: string
   /** Size of the photo box inside the pastel block ('frame' treatment). */
@@ -51,13 +44,12 @@ export default function MentorPortrait({
   sizes = '320px',
   priority = false,
   className,
-  heroBoxClassName = 'h-[90%] w-[81%] max-w-[260px]',
-  frameBoxClassName = 'h-[80%] w-[60%] max-w-[200px]',
+  photoInsetClassName = 'inset-2',
+  imageFit = 'contain',
+  heroBoxClassName,
+  frameBoxClassName,
   initialsClassName = 'h-[84px] w-[84px] text-3xl',
 }: MentorPortraitProps): JSX.Element {
-  // Photos are keyed by slug in object storage; the payload carries no
-  // explicit photo URL, so always attempt the image and fall back to the
-  // initials circle when it doesn't exist.
   const [photoFailed, setPhotoFailed] = useState(false)
   // Images are keyed by the immutable mentor UUID, not the slug — usernames
   // are user-changeable and must not orphan photos.
@@ -68,6 +60,7 @@ export default function MentorPortrait({
   })
   // Descriptive alt for screen readers + Google Images (the subject is a person).
   const photoAlt = `${mentor.name} — ${mentor.job} at ${mentor.workplace}`
+  const customBoxClass = mentor.photoStyle === 'hero' ? heroBoxClassName : frameBoxClassName
 
   return (
     <div
@@ -90,29 +83,11 @@ export default function MentorPortrait({
             {mentorInitials(mentor.name)}
           </div>
         </div>
-      ) : mentor.photoStyle === 'hero' ? (
-        <div
-          className={classNames('absolute bottom-0 left-1/2 -translate-x-1/2', heroBoxClassName)}
-        >
-          <Image
-            src={src}
-            alt={photoAlt}
-            fill
-            sizes={sizes}
-            priority={priority}
-            unoptimized
-            onError={() => setPhotoFailed(true)}
-            className="mix-blend-multiply [filter:contrast(1.03)]"
-            style={{ objectFit: 'cover', objectPosition: 'top' }}
-          />
-        </div>
       ) : (
-        <div
-          className={classNames(
-            'absolute bottom-0 left-1/2 -translate-x-1/2 overflow-hidden rounded-t-panel border-[3px] border-b-0 border-white/75',
-            frameBoxClassName
-          )}
-        >
+        <div className={classNames(
+          'absolute',
+          customBoxClass ? ['bottom-0 left-1/2 -translate-x-1/2', customBoxClass] : photoInsetClassName
+        )}>
           <Image
             src={src}
             alt={photoAlt}
@@ -121,7 +96,7 @@ export default function MentorPortrait({
             priority={priority}
             unoptimized
             onError={() => setPhotoFailed(true)}
-            style={{ objectFit: 'cover', objectPosition: 'center 20%' }}
+            style={{ objectFit: imageFit }}
           />
         </div>
       )}

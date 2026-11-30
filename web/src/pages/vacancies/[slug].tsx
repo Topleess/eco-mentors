@@ -23,5 +23,5 @@ export async function getServerSideProps({ params, res }: { params?: ParsedUrlQu
 
 export default function VacancyPage({ vacancy }: { vacancy: Vacancy }): JSX.Element {
   const { t } = useTranslation(messages)
-  return <><Head><title>{pageTitle(vacancy.title)}</title></Head><MetaHeader customTitle={vacancy.title} customDescription={t('notice')} noIndex /><NavHeader /><main className="mx-auto w-full max-w-3xl px-5 pb-16 pt-8 sm:pt-12"><VacancyDetail vacancy={vacancy} /></main><Footer /></>
+  return <><Head><title>{pageTitle(vacancy.title)}</title></Head><MetaHeader customTitle={vacancy.title} customDescription={t('title')} noIndex /><NavHeader /><main className="mx-auto w-full max-w-3xl px-5 pb-16 pt-8 sm:pt-12"><VacancyDetail vacancy={vacancy} /></main><Footer /></>
 }

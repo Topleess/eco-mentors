@@ -12,6 +12,8 @@ export interface DictionaryEntry {
 export interface VacancyDictionaries { industries: DictionaryEntry[]; cities: DictionaryEntry[] }
 export interface Vacancy {
   id: string
+  telegramSource?: { channelId: string; messageId: number; rawText: string; photoIds: string[]; sourceUrl: string } | null
+  privateContact?: string | null
   slug: string
   title: string
   company: string
@@ -22,7 +24,8 @@ export interface Vacancy {
   workFormat: WorkFormat
   status: VacancyStatus
   salary: { min: number | null; max: number | null; currency: 'RUB' } | null
-  experience: 'junior' | 'middle' | 'senior'
+  experience: 'none' | 'junior' | 'middle' | 'senior' | 'years3to6' | 'years6plus'
+  sourceUrl?: string
   employment: 'fullTime' | 'partTime' | 'internship'
   description: string
   responsibilities: string[]
@@ -33,7 +36,7 @@ export interface Vacancy {
   createdAt: string
   updatedAt: string
 }
-export type VacancyWrite = Omit<Vacancy, 'id' | 'industry' | 'location' | 'createdAt' | 'updatedAt' | 'version'> & { version?: number }
+export type VacancyWrite = Omit<Vacancy, 'id' | 'industry' | 'location' | 'createdAt' | 'updatedAt' | 'version' | 'privateContact' | 'telegramSource'> & { version?: number }
 export interface VacancyProvider {
   readonly source: 'mock'
   listPublished(): Vacancy[]

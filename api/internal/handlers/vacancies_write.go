@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,7 @@ type vacancyWrite struct {
 		Max      *int64 `json:"max"`
 		Currency string `json:"currency"`
 	} `json:"salary"`
+	SourceURL        string   `json:"sourceUrl"`
 	Experience       string   `json:"experience"`
 	Employment       string   `json:"employment"`
 	Description      string   `json:"description"`
@@ -42,7 +44,18 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	if v.Provenance == "" {
 		v.Provenance = "manual"
 	}
-	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && strings.TrimSpace(v.Title) != "" && len([]rune(v.Title)) <= 200 && strings.TrimSpace(v.Company) != "" && len([]rune(v.Company)) <= 200 && v.IndustryID != "" && v.CityID != "" && oneOf(v.Status, "draft", "published", "archived") && oneOf(v.WorkFormat, "remote", "hybrid", "office") && oneOf(v.Experience, "junior", "middle", "senior") && oneOf(v.Employment, "fullTime", "partTime", "internship") && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!update || v.Version > 0)
+	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && len([]rune(v.Title)) <= 200 && len([]rune(v.Company)) <= 200 && oneOf(v.Status, "draft", vacancyPublishedStatus, "archived") && (v.Status == "draft" && v.WorkFormat == "" || oneOf(v.WorkFormat, "remote", "hybrid", "office")) && (v.Status == "draft" && v.Experience == "" || oneOf(v.Experience, "none", "junior", "middle", "senior", "years3to6", "years6plus")) && (v.Status == "draft" && v.Employment == "" || oneOf(v.Employment, "fullTime", "partTime", "internship")) && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!update || v.Version > 0)
+	v.SourceURL = strings.TrimSpace(v.SourceURL)
+	if !validVacancySourceURL(v.SourceURL) {
+		c.JSON(400, gin.H{"error": "Invalid public vacancy link", "code": "invalid_vacancy_source_url"})
+		return
+	}
+	if v.Status != "draft" {
+		valid = valid && strings.TrimSpace(v.Title) != "" && strings.TrimSpace(v.Company) != "" && v.IndustryID != "" && v.CityID != ""
+	}
+	if v.Status == vacancyPublishedStatus {
+		valid = valid && strings.TrimSpace(v.Description) != ""
+	}
 	if v.Salary != nil {
 		s := v.Salary
 		valid = valid && s.Currency == "RUB" && (s.Min != nil || s.Max != nil) && (s.Min == nil || *s.Min >= 0) && (s.Max == nil || *s.Max >= 0) && (s.Min == nil || s.Max == nil || *s.Min <= *s.Max)
@@ -80,7 +93,7 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	var oldIndustry, oldCity, oldSlug string
 	if update {
 		var version int
-		err = tx.QueryRow(ctx, "SELECT industry_id,city_id,slug,version FROM vacancies WHERE id=$1 FOR UPDATE", c.Param("id")).Scan(&oldIndustry, &oldCity, &oldSlug, &version)
+		err = tx.QueryRow(ctx, "SELECT COALESCE(industry_id,''),COALESCE(city_id,''),slug,version FROM vacancies WHERE id=$1 FOR UPDATE", c.Param("id")).Scan(&oldIndustry, &oldCity, &oldSlug, &version)
 		if err != nil {
 			vacancyError(c, err)
 			return
@@ -94,11 +107,18 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 			return
 		}
 	}
-	for _, ref := range []struct{ table, id, old string }{{"vacancy_industries", v.IndustryID, oldIndustry}, {"vacancy_cities", v.CityID, oldCity}} {
-		var active bool
-		err = tx.QueryRow(ctx, "SELECT active FROM "+ref.table+" WHERE id=$1 FOR SHARE", ref.id).Scan(&active)
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && !active && ref.id != ref.old {
-			c.JSON(400, gin.H{"error": "Dictionary reference missing or inactive"})
+	for _, ref := range []struct{ table, id, old string }{{vacancyIndustriesTable, v.IndustryID, oldIndustry}, {"vacancy_cities", v.CityID, oldCity}} {
+		if ref.id == "" {
+			continue
+		}
+		selectable := "active"
+		if ref.table == vacancyIndustriesTable {
+			selectable += " AND EXISTS (SELECT 1 FROM vacancy_industry_choices WHERE industry_id=d.id)"
+		}
+		var allowed bool
+		err = tx.QueryRow(ctx, "SELECT "+selectable+" FROM "+ref.table+" d WHERE d.id=$1 FOR SHARE", ref.id).Scan(&allowed)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && !allowed && ref.id != ref.old {
+			c.JSON(400, gin.H{"error": "Dictionary reference not selectable"})
 			return
 		}
 		if err != nil {
@@ -113,20 +133,30 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	}
 	var id string
 	if update {
-		err = tx.QueryRow(ctx, "UPDATE vacancies SET industry_id=$1,city_id=$2,status=$3,payload=$4,version=version+1,updated_at=clock_timestamp() WHERE id=$5 AND version=$6 RETURNING id", v.IndustryID, v.CityID, v.Status, payload, c.Param("id"), v.Version).Scan(&id)
+		err = tx.QueryRow(ctx, "UPDATE vacancies SET industry_id=NULLIF($1,''),city_id=NULLIF($2,''),status=$3,payload=$4,version=version+1,updated_at=clock_timestamp() WHERE id=$5 AND version=$6 RETURNING id", v.IndustryID, v.CityID, v.Status, payload, c.Param("id"), v.Version).Scan(&id)
 	} else {
-		err = tx.QueryRow(ctx, "INSERT INTO vacancies (slug,industry_id,city_id,status,payload) VALUES($1,$2,$3,$4,$5) RETURNING id", v.Slug, v.IndustryID, v.CityID, v.Status, payload).Scan(&id)
+		err = tx.QueryRow(ctx, "INSERT INTO vacancies (slug,industry_id,city_id,status,payload) VALUES($1,NULLIF($2,''),NULLIF($3,''),$4,$5) RETURNING id", v.Slug, v.IndustryID, v.CityID, v.Status, payload).Scan(&id)
 	}
 	if err != nil {
 		vacancyError(c, err)
 		return
 	}
+	if contact, ok := c.Get("vacancyApplicationContact"); ok {
+		if _, err = tx.Exec(ctx, "INSERT INTO vacancy_applications (vacancy_id,contact) VALUES ($1,$2)", id, contact); err != nil {
+			vacancyError(c, err)
+			return
+		}
+	}
 	if err = tx.Commit(ctx); err != nil {
 		vacancyError(c, err)
 		return
 	}
+	if _, ok := c.Get("vacancyApplicationContact"); ok {
+		c.JSON(201, gin.H{"success": true})
+		return
+	}
 	var b json.RawMessage
-	if err = pool.QueryRow(ctx, vacancySelect+" WHERE v.id=$1", id).Scan(&b); err != nil {
+	if err = pool.QueryRow(ctx, vacancyAdminSelect+" WHERE v.id=$1", id).Scan(&b); err != nil {
 		vacancyError(c, err)
 		return
 	}
@@ -143,4 +173,15 @@ func oneOf(value string, choices ...string) bool {
 		}
 	}
 	return false
+}
+
+func validVacancySourceURL(value string) bool {
+	if value == "" {
+		return true
+	}
+	if len(value) > 2048 {
+		return false
+	}
+	u, err := url.Parse(value)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil
 }

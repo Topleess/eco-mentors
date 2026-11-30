@@ -15,9 +15,9 @@ interface MentorsFiltersProps {
 
 /**
  * Panel identifiers: one shared dropdown panel serves the category pills
- * plus the Experience / Price pills at the end of the row.
+ * plus the Experience pill at the end of the row.
  */
-type PanelKey = `cat:${string}` | 'experience' | 'price'
+type PanelKey = `cat:${string}` | 'experience'
 
 const PANEL_WIDTH = 210
 
@@ -117,8 +117,8 @@ function PanelItem({ label, count, selected, onClick }: PanelItemProps): JSX.Ele
 
 /**
  * Catalog filter row (design 01): "All mentors" + two-level category pills
- * (category filters by ALL its tags; the dropdown narrows to a single tag),
- * then Experience (multi-select) and Price (single-select) dropdown pills.
+ * (each category can be narrowed by selecting specializations),
+ * then an Experience multi-select dropdown pill.
  * The row scrolls horizontally edge-to-edge on mobile; dropdowns render as
  * absolute panels anchored under the clicked pill (rendered as siblings of
  * the scroll row so overflow-x never clips them).
@@ -188,13 +188,6 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
     return counts
   }, [mentors])
 
-  const priceCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const [label, matches] of Object.entries(allFilters.byPrice)) {
-      counts.set(label, mentors.filter((mentor) => matches(mentor.price)).length)
-    }
-    return counts
-  }, [mentors])
 
   const trackFilterChange = (filterType: string, value: string, added: boolean): void => {
     analytics.event(analytics.events.MENTOR_FILTER_CHANGED, {
@@ -221,53 +214,38 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
     setOpenPanel(key)
   }
 
-  const topicFilterActive =
-    Boolean(appliedFilters.category.values) || appliedFilters.tags.values.length > 0
+  const filterActive = appliedFilters.category.values.length > 0 ||
+    appliedFilters.tags.values.length > 0 || appliedFilters.experience.values.length > 0
 
   const onClickAll = (): void => {
-    if (topicFilterActive) {
-      analytics.event(analytics.events.MENTOR_FILTERS_RESET, { scope: 'topic' })
+    if (filterActive) {
+      analytics.event(analytics.events.MENTOR_FILTERS_RESET, { scope: 'all' })
     }
     appliedFilters.category.reset()
     appliedFilters.tags.set([])
+    appliedFilters.experience.reset()
     setOpenPanel(null)
   }
 
-  const onClickCategory = (category: FilterCategory, target: HTMLElement): void => {
-    const isActive = appliedFilters.category.values === category.label
-    const hasDropdown = category.tags.length > 1
-
-    if (!isActive) {
-      appliedFilters.category.set(category.label)
-      appliedFilters.tags.set([])
-      trackFilterChange('category', category.label, true)
-
-      if (hasDropdown) {
-        togglePanel(`cat:${category.label}`, target)
-      } else {
-        setOpenPanel(null)
-      }
-      return
+  const onClickCategory = (category: FilterCategory): void => {
+    const values = appliedFilters.category.values
+    const isActive = values.includes(category.label)
+    appliedFilters.category.set(isActive ? values.filter((value) => value !== category.label) : [...values, category.label])
+    if (appliedFilters.tags.values.some((tag) => category.tags.includes(tag))) {
+      appliedFilters.tags.set(appliedFilters.tags.values.filter((tag) => !category.tags.includes(tag)))
     }
+    trackFilterChange('category', category.label, !isActive)
+  }
 
-    if (hasDropdown) {
-      // Clicking the active category again toggles its dropdown.
-      togglePanel(`cat:${category.label}`, target)
-    } else {
-      // Single-tag category: toggle back to "All".
-      appliedFilters.category.reset()
-      appliedFilters.tags.set([])
+  const onClickTag = (category: FilterCategory, tag: string): void => {
+    const values = appliedFilters.tags.values
+    const isSelected = values.includes(tag)
+    if (appliedFilters.category.values.includes(category.label)) {
+      appliedFilters.category.set(appliedFilters.category.values.filter((value) => value !== category.label))
       trackFilterChange('category', category.label, false)
     }
-  }
-
-  const onClickTag = (tag: string): void => {
-    const isSelected = appliedFilters.tags.values.includes(tag)
-    // Single tag narrows the category; re-picking it widens back to the
-    // whole category (the category filter itself stays on).
-    appliedFilters.tags.set(isSelected ? [] : [tag])
+    appliedFilters.tags.set(isSelected ? values.filter((value) => value !== tag) : [...values, tag])
     trackFilterChange('tag', tag, !isSelected)
-    setOpenPanel(null)
   }
 
   const onClickExperience = (label: string): void => {
@@ -280,37 +258,35 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
     // Multi-select: the panel stays open.
   }
 
-  const onClickPrice = (label: string): void => {
-    const isSelected = appliedFilters.price.values === label
-    appliedFilters.price.set(isSelected ? undefined : label)
-    trackFilterChange('price', label, !isSelected)
-    setOpenPanel(null)
-  }
 
   const openCategory = openPanel?.startsWith('cat:')
     ? allFilters.categories.find((category) => `cat:${category.label}` === openPanel)
     : undefined
+  const openCategoryCount = openCategory
+    ? mentors.filter((mentor) => mentor.tags.some((tag) => openCategory.tags.includes(tag))).length
+    : 0
 
   return (
     <div ref={wrapperRef} className="relative">
       {/* Mobile: full-bleed horizontal scroll (sections use px-5/px-8),
           hidden scrollbar; desktop wraps. */}
       <div className="no-scrollbar -mx-5 flex items-center gap-2 overflow-x-auto px-5 py-0.5 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:overflow-x-visible lg:px-0">
-        <Pill label={t('allMentors')} active={!topicFilterActive} onClick={onClickAll} />
+        <Pill label={t('allMentors')} active={!filterActive} onClick={onClickAll} />
 
         {allFilters.categories.map((category) => {
-          const isActive = appliedFilters.category.values === category.label
+          const isActive = appliedFilters.category.values.includes(category.label)
           const hasDropdown = category.tags.length > 1
-          const selectedTag = category.tags.find((tag) => appliedFilters.tags.values.includes(tag))
+          const selectedCount = category.tags.filter((tag) => appliedFilters.tags.values.includes(tag)).length
 
           return (
             <Pill
               key={category.label}
-              label={translateLabel(locale, selectedTag ?? category.label)}
-              active={isActive}
+              label={translateLabel(locale, category.label)}
+              badgeCount={selectedCount}
+              active={isActive || selectedCount > 0}
               hasChevron={hasDropdown}
               open={openPanel === `cat:${category.label}`}
-              onClick={(target) => onClickCategory(category, target)}
+              onClick={(target) => hasDropdown ? togglePanel(`cat:${category.label}`, target) : onClickCategory(category)}
             />
           )
         })}
@@ -324,21 +300,22 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
           onClick={(target) => togglePanel('experience', target)}
         />
 
-        <Pill
-          label={t('price')}
-          active={Boolean(appliedFilters.price.values)}
-          hasChevron
-          open={openPanel === 'price'}
-          badgeCount={appliedFilters.price.values ? 1 : 0}
-          onClick={(target) => togglePanel('price', target)}
-        />
+
       </div>
 
       {openPanel && (
         <div
-          className="absolute top-full z-20 mt-2 flex animate-dropdown-in flex-col gap-0.5 rounded-card border border-line bg-white p-2 shadow-dropdown"
+          className="absolute top-full z-20 mt-2 flex max-h-[min(55dvh,24rem)] animate-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-card border border-line bg-white p-2 shadow-dropdown [&>button]:shrink-0"
           style={{ left: panelLeft, width: PANEL_WIDTH }}
         >
+          {openCategory && (
+            <PanelItem
+              label={t('wholeDirection')}
+              count={openCategoryCount}
+              selected={appliedFilters.category.values.includes(openCategory.label)}
+              onClick={() => onClickCategory(openCategory)}
+            />
+          )}
           {openCategory &&
             openCategory.tags.map((tag) => (
               <PanelItem
@@ -346,7 +323,7 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
                 label={translateLabel(locale, tag)}
                 count={tagCounts.get(tag) ?? 0}
                 selected={appliedFilters.tags.values.includes(tag)}
-                onClick={() => onClickTag(tag)}
+                onClick={() => onClickTag(openCategory, tag)}
               />
             ))}
 
@@ -361,16 +338,7 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
               />
             ))}
 
-          {openPanel === 'price' &&
-            Object.keys(allFilters.byPrice).map((label) => (
-              <PanelItem
-                key={label}
-                label={translateLabel(locale, label)}
-                count={priceCounts.get(label) ?? 0}
-                selected={appliedFilters.price.values === label}
-                onClick={() => onClickPrice(label)}
-              />
-            ))}
+
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { translateLabel } from '@/i18n/labels'
+import { specializationOptionGroups, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/forms'
 import Select, { type MultiValue, type StylesConfig } from 'react-select'
@@ -10,12 +10,9 @@ import { MAX_IMAGE_FILE_BYTES, MAX_IMAGE_FILE_LABEL } from '@/config/uploads'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleNotch, faQuestionCircle } from '@fortawesome/free-solid-svg-icons'
 import { Tooltip } from 'react-tooltip'
-import Link from 'next/link'
 import { useState, useRef, type ChangeEvent } from 'react'
-import { imageLoader, updatedAtToVersion } from '@/lib/image-loader'
+import { updatedAtToVersion } from '@/lib/image-loader'
 import { isValidCalendarUrl } from '@/lib/safe-url'
-import { formatPrice, isValidPrice, parsePrice, type PriceValue } from '@/lib/price'
-import PriceField from './PriceField'
 import type { MentorWithSecureFields } from '@/types'
 
 interface TagOption {
@@ -36,13 +33,7 @@ interface ProfileFormData {
   calendarUrl?: string
 }
 
-/**
- * What the form holds internally. It differs from what it submits in exactly
- * one field: price is edited as a {kind, amount} pair and serialized to its
- * canonical string on submit, because "fixed with no amount yet" is a state the
- * string has no spelling for.
- */
-type ProfileFormValues = Omit<ProfileFormData, 'price'> & { price: PriceValue | null }
+type ProfileFormValues = Omit<ProfileFormData, 'price'>
 
 interface ImageUploadData {
   image: string
@@ -64,45 +55,48 @@ interface ProfileFormProps {
 
 // Custom styles for react-select to match the previous Multiselect styling
 const selectStyles: StylesConfig<TagOption, true> = {
-  control: (base) => ({
+  control: (base, state) => ({
     ...base,
     padding: '0.25rem 0.5rem',
-    borderColor: '#DEDBD1', // --om-line
+    borderColor: state.isFocused ? 'var(--om-bar)' : 'var(--om-line)',
     borderRadius: '0.75rem',
-    boxShadow: 'none',
+    boxShadow: state.isFocused ? '0 0 0 3px rgb(36 107 32 / 0.13)' : 'none',
     '&:hover': {
-      borderColor: '#DEDBD1', // --om-line
+      borderColor: 'var(--om-line)', // --om-line
     },
   }),
   multiValue: (base) => ({
     ...base,
     borderRadius: '1rem',
-    backgroundColor: '#132A52', // brand navy
+    backgroundColor: 'var(--ec-light-green)', // brand navy
   }),
   multiValueLabel: (base) => ({
     ...base,
-    color: 'white',
+    color: 'var(--om-ink)',
     fontSize: '0.875rem',
     lineHeight: '1.25rem',
     padding: '0.125rem 0.5rem',
   }),
   multiValueRemove: (base) => ({
     ...base,
-    color: 'white',
+    color: 'var(--om-ink)',
     '&:hover': {
-      backgroundColor: '#0E2140', // navy, one step darker
-      color: 'white',
+      backgroundColor: 'var(--ec-green)', // navy, one step darker
+      color: 'var(--om-ink)',
     },
   }),
-  option: (base) => ({
+  option: (base, state) => ({
     ...base,
+    color: 'var(--om-ink)',
+    backgroundColor: state.isSelected ? 'var(--ec-light-green)' : state.isFocused ? 'var(--om-paper-dim)' : 'white',
+    '&:active': { backgroundColor: 'var(--ec-light-green)' },
     fontSize: '0.875rem',
     lineHeight: '1.25rem',
     padding: '0.5rem 0.75rem',
   }),
   menu: (base) => ({
     ...base,
-    border: '1px solid #DEDBD1', // --om-line
+    border: '1px solid var(--om-line)', // --om-line
   }),
   input: (base) => ({
     ...base,
@@ -157,6 +151,7 @@ export default function ProfileForm({
     formState: { errors },
   } = useForm<ProfileFormValues>()
 
+  const [photoFailed, setPhotoFailed] = useState(false)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageError, setImageError] = useState<keyof typeof messages | ''>('')
@@ -167,11 +162,6 @@ export default function ProfileForm({
     mentor.experience,
     t('chooseOne')
   )
-  // An unparseable stored price stays unselected rather than being coerced to a
-  // real one: silently rewriting what a mentor charges is the D44 failure, and
-  // the `required` rule turns it into a save the mentor has to resolve instead.
-  const storedPrice = parsePrice(mentor.price)
-
   const MAX_TAGS = 5
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -242,12 +232,7 @@ export default function ProfileForm({
   }
 
   const handleFormSubmit = (values: ProfileFormValues): void => {
-    const price = values.price === null ? null : formatPrice(values.price)
-    // The Controller's rule already blocks this, so reaching here means the
-    // rule and formatPrice disagree — drop the save rather than post a price
-    // the mentor did not choose.
-    if (price === null) return
-    onSubmit({ ...values, price })
+    onSubmit({ ...values, price: mentor.price || 'Free' })
   }
 
   return (
@@ -281,27 +266,24 @@ export default function ProfileForm({
         </label>
 
         <div className="mt-2 space-y-4">
-          {(mentor.photo_url || tempImagePreview) && !imagePreview && (
+          {(tempImagePreview || !photoFailed) && !imagePreview && (
             <div className="flex items-center space-x-4">
               {tempImagePreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={tempImagePreview}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-full object-cover"
+                  className="w-24 h-24 rounded-field object-cover"
                 />
               ) : (
                 <Image
-                  src={imageLoader({
-                    src: mentor.mentorId,
-                    quality: 'full',
-                    version: updatedAtToVersion(mentor.updatedAt),
-                  })}
+                  src={`/api/mentor/profile/photo?v=${updatedAtToVersion(mentor.updatedAt) ?? 0}`}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-full object-cover"
+                  className="w-24 h-24 rounded-field object-cover"
                   width={40}
                   height={40}
                   unoptimized
+                  onError={() => setPhotoFailed(true)}
                   key={mentor.updatedAt ?? mentor.photo_url}
                 />
               )}
@@ -314,7 +296,7 @@ export default function ProfileForm({
               <Image
                 src={imagePreview}
                 alt={t('preview')}
-                className="w-24 h-24 rounded-full object-cover"
+                className="w-24 h-24 rounded-field object-cover"
                 unoptimized
                 width={40}
                 height={40}
@@ -388,7 +370,7 @@ export default function ProfileForm({
           type="text"
           {...register('job', { required: true })}
           defaultValue={mentor.job}
-          id="job"
+          id="job" placeholder={t('jobPlaceholder')}
           autoComplete="organization-title"
           className="field"
         />
@@ -412,7 +394,7 @@ export default function ProfileForm({
           type="text"
           {...register('workplace', { required: true })}
           defaultValue={mentor.workplace}
-          id="workplace"
+          id="workplace" placeholder={t('companyPlaceholder')}
           autoComplete="organization"
           className="field"
         />
@@ -440,29 +422,6 @@ export default function ProfileForm({
           </select>
         </div>
 
-        <div>
-          <Controller
-            control={control}
-            name="price"
-            defaultValue={storedPrice}
-            rules={{ validate: (value) => value !== null && isValidPrice(value) }}
-            render={({ field }) => (
-              <PriceField
-                value={field.value}
-                onChange={field.onChange}
-                inputRef={field.ref}
-                label={t('priceLabel')}
-                labelClassName="block mb-2 font-medium text-ink"
-                invalid={Boolean(errors.price)}
-                error={
-                  errors.price
-                    ? t('priceValidation')
-                    : undefined
-                }
-              />
-            )}
-          />
-        </div>
       </div>
 
       <div>
@@ -489,7 +448,7 @@ export default function ProfileForm({
                   field.onChange(newValue.map((opt) => opt.value))
                 }
               }}
-              options={tagsToOptions(filters.tags, locale)}
+              options={specializationOptionGroups(locale)}
               closeMenuOnSelect={false}
               placeholder={t('selectTags')}
               noOptionsMessage={() => t('noOptions')}
@@ -523,6 +482,8 @@ export default function ProfileForm({
             render={({ field }) => (
               <Wysiwyg
                 content={field.value}
+                placeholder={t('aboutPlaceholder')}
+                label={t('about')}
                 onUpdate={(editor) => field.onChange(editor.getHTML())}
               />
             )}
@@ -565,6 +526,8 @@ export default function ProfileForm({
             render={({ field }) => (
               <Wysiwyg
                 content={field.value}
+                placeholder={t('helpPlaceholder')}
+                label={t('help')}
                 onUpdate={(editor) => field.onChange(editor.getHTML())}
               />
             )}
@@ -590,19 +553,13 @@ export default function ProfileForm({
           type="text"
           {...register('competencies', { required: true })}
           defaultValue={mentor.competencies}
-          id="competencies"
+          id="competencies" placeholder="ОВОС, QGIS"
           className="field"
         />
       </div>
 
       <div>
-        <label htmlFor="calendarUrl" className="block mb-2 font-medium text-ink">{' '}{t('calendarLabelPrefix')}{' '}<Link href="https://koalendar.com" target="_blank" className="link" rel="noreferrer">
-            Koalendar
-          </Link>
-          ,{' '}
-          <Link href="https://calendly.com" target="_blank" className="link" rel="noreferrer">
-            Calendly
-          </Link>{' '}{' '}{t('calendarLabelSuffix')}{' '}{' '}
+        <label htmlFor="calendarUrl" className="block mb-2 font-medium text-ink">{' '}{t('calendarLabel')}{' '}{' '}
           <a data-tooltip-id="calendar-tip">
             <FontAwesomeIcon icon={faQuestionCircle} />
           </a>

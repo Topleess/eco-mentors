@@ -38,7 +38,6 @@ import {
 } from '@/lib/admin-moderation-api'
 import { DeleteProfileDialog } from '@/components'
 import { formatDateTime } from '@/components/mentor-admin'
-import { imageLoader } from '@/lib/image-loader'
 import { isValidCalendarUrl } from '@/lib/safe-url'
 import { formatPrice, isValidPrice, parsePrice, type PriceValue } from '@/lib/price'
 import PriceField from '@/components/forms/PriceField'
@@ -681,17 +680,14 @@ function MentorModerationEditContent(): JSX.Element {
             </div>
           )}
 
-          {/* Moderation actions: approve / return for edits / decline.
-              Hidden entirely on a deleted profile — the API refuses all of
-              them with a 409, so rendering buttons that can only fail would be
-              a worse answer than the banner above. */}
-          {!mentor.deletedAt && (
+          {/* Drafts remain actionable for admins; completed decisions are hidden. */}
+          {!mentor.deletedAt && (mentor.status === 'pending' || mentor.status === 'draft') && (
             <div className="flex flex-wrap items-center gap-2.5">
               <button type="button" onClick={onApprove} className="button">
                 {t('approve')}
               </button>
 
-              {mentor.status === 'pending' && (
+              {mentor.status === 'pending' && !mentor.activatedAt && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1003,7 +999,7 @@ function MentorModerationEditContent(): JSX.Element {
               </h3>
               <div className="mb-3 flex items-center gap-4">
                 <Image
-                  src={imagePreview || imageLoader({ src: mentor.mentorId, quality: 'full' })}
+                  src={imagePreview || `/api/admin/mentors/${encodeURIComponent(mentor.mentorId)}/photo?v=${encodeURIComponent(mentor.updatedAt ?? '')}`}
                   alt={t('pictureAlt')}
                   width={96}
                   height={96}
