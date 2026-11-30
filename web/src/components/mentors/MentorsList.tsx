@@ -98,7 +98,7 @@ function MentorCard({
         )}
       >
         {photoSrc && (
-          <div className={classNames('absolute inset-x-2 bottom-2', mentor.isNew || sessions > 0 ? 'top-10' : 'top-2')}>
+          <div className="absolute inset-0">
             <Image
               src={photoSrc}
               alt=""
@@ -106,7 +106,7 @@ function MentorCard({
               sizes="(min-width: 1024px) 320px, 50vw"
               unoptimized
               onError={() => setPhotoFailed(true)}
-              style={{ objectFit: 'contain' }}
+              style={{ objectFit: 'cover' }}
             />
           </div>
         )}

@@ -139,7 +139,7 @@ describe('MentorsList', () => {
 
   describe('photo states', () => {
     const photoStyles = ['hero', 'frame', undefined] as const
-    it.each(photoStyles)('shows the whole photo as decorative for photoStyle %s', (photoStyle) => {
+    it.each(photoStyles)('fills the catalog photo panel for photoStyle %s', (photoStyle) => {
       render(
         <MentorsList
           mentors={[{ ...baseMentor, photoStyle }]}
@@ -149,7 +149,8 @@ describe('MentorsList', () => {
       )
 
       const img = within(getCard(/John Doe/i)).getByRole('presentation')
-      expect(img).toHaveStyle({ objectFit: 'contain' })
+      expect(img).toHaveStyle({ objectFit: 'cover' })
+      expect(img.parentElement).toHaveClass('inset-0')
       expect(img).toHaveAttribute('alt', '')
       // Images are keyed by the immutable mentor UUID, not the slug.
       expect(img).toHaveAttribute('src', 'https://storage.example.com/rec1-large.jpg')
