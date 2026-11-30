@@ -273,13 +273,13 @@ export default function ProfileForm({
                 <img
                   src={tempImagePreview}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-field object-contain"
+                  className="w-24 h-24 rounded-field object-cover"
                 />
               ) : (
                 <Image
                   src={`/api/mentor/profile/photo?v=${updatedAtToVersion(mentor.updatedAt) ?? 0}`}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-field object-contain"
+                  className="w-24 h-24 rounded-field object-cover"
                   width={40}
                   height={40}
                   unoptimized
@@ -296,7 +296,7 @@ export default function ProfileForm({
               <Image
                 src={imagePreview}
                 alt={t('preview')}
-                className="w-24 h-24 rounded-field object-contain"
+                className="w-24 h-24 rounded-field object-cover"
                 unoptimized
                 width={40}
                 height={40}

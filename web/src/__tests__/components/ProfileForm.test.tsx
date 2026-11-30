@@ -87,11 +87,23 @@ describe('ProfileForm', () => {
   it('loads the current authenticated photo even when the profile has no photo URL', () => {
     renderForm({ photo_url: null })
     const photo = screen.getByRole('img', { name: /current profile/i })
-    expect(photo).toHaveClass('object-contain')
+    expect(photo).toHaveClass('object-cover')
     expect(photo).not.toHaveClass('rounded-full')
     expect(photo).toHaveAttribute('src', expect.stringContaining('/api/mentor/profile/photo'))
     fireEvent.error(photo)
     expect(screen.queryByRole('img', { name: /current profile/i })).not.toBeInTheDocument()
+  })
+
+  it('fills the photo box for a temporary saved preview', () => {
+    render(<ProfileForm mentor={baseMentor} isLoading={false} isError={false} onSubmit={mockOnSubmit} onImageUpload={jest.fn()} imageUploadStatus="idle" tempImagePreview="data:image/png;base64,dGVzdA==" />)
+    expect(screen.getByRole('img', { name: /current profile/i })).toHaveClass('object-cover')
+  })
+
+  it('fills the photo box when selecting a new file', async () => {
+    renderForm()
+    const file = new File(['synthetic image'], 'mentor.png', { type: 'image/png' })
+    fireEvent.change(document.querySelector('#profilePicture') as HTMLInputElement, { target: { files: [file] } })
+    expect(await screen.findByRole('img', { name: /^preview$/i })).toHaveClass('object-cover')
   })
 
   // D44 in its new form. The old <select> reported its FIRST option when the
