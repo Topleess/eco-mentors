@@ -12,6 +12,7 @@ import { MAX_IMAGE_FILE_BYTES, MAX_IMAGE_FILE_LABEL } from '@/config/uploads'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleNotch, faQuestionCircle } from '@fortawesome/free-solid-svg-icons'
 import { Tooltip } from 'react-tooltip'
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { useState, useRef, useEffect, type ChangeEvent, type DragEvent } from 'react'
 import type { RegisterMentorRequest, ProfilePictureData } from '@/types/api'
 import {
@@ -116,6 +117,7 @@ const selectStyles: StylesConfig<TagOption, true> = {
     ...base,
     fontSize: '0.875rem',
     lineHeight: '1.25rem',
+    'input:focus': { boxShadow: 'none', outline: 'none' },
   }),
   placeholder: (base) => ({
     ...base,
@@ -192,7 +194,29 @@ export default function RegisterMentorForm({
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [captchaToken, setCaptchaToken] = useState<string>('')
+  const captchaTokenRef = useRef('')
+  const [pendingRegistration, setPendingRegistration] = useState<RegisterMentorRequest | null>(null)
   const turnstileRef = useRef<TurnstileInstance>(null)
+  const submitRef = useRef<HTMLButtonElement>(null)
+  const cancelDialogRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (pendingRegistration && !captchaToken) cancelDialogRef.current?.focus()
+  }, [pendingRegistration, captchaToken])
+
+  useEffect(() => {
+    if (!pendingRegistration) return
+    const submitButton = submitRef.current
+    return () => {
+      // Headless UI restores its own previously focused element after closing.
+      // Override that restoration on the next frame, including when CAPTCHA
+      // expiry has disabled the original submit button.
+      requestAnimationFrame(() => {
+        if (submitButton?.disabled) document.getElementById('email')?.focus()
+        else submitButton?.focus()
+      })
+    }
+  }, [pendingRegistration])
 
   // Turnstile tokens are single-use and are consumed by the backend even when
   // registration is rejected for a recoverable reason (e.g. the username was
@@ -203,6 +227,7 @@ export default function RegisterMentorForm({
   useEffect(() => {
     if (isError) {
       turnstileRef.current?.reset()
+      captchaTokenRef.current = ''
       setCaptchaToken('')
     }
   }, [isError])
@@ -256,10 +281,12 @@ export default function RegisterMentorForm({
   }
 
   const handleCaptchaOnSuccess = (token: string): void => {
+    captchaTokenRef.current = token
     setCaptchaToken(token)
   }
 
   const handleCaptchaOnExpire = (): void => {
+    captchaTokenRef.current = ''
     setCaptchaToken('')
   }
 
@@ -286,7 +313,7 @@ export default function RegisterMentorForm({
       contentType: selectedImage.type,
     }
 
-    onSubmit({
+    setPendingRegistration({
       ...data,
       price: 'Free',
       username: data.username?.trim() || undefined,
@@ -423,7 +450,7 @@ export default function RegisterMentorForm({
             {completeCount}{' '}{t('sectionsCompleteSuffix')}{' '}</div>
         </div>
 
-        <form className="space-y-9" onSubmit={handleSubmit(handleFormSubmit)}>
+        <form inert={Boolean(pendingRegistration)} className="space-y-9" onSubmit={handleSubmit(handleFormSubmit)}>
           <section id="reg-contact" className="scroll-mt-[var(--registration-sticky-offset)] space-y-5">
             <h2 className={sectionHeadingClass}>{' '}{t('contactSectionNumbered')}{' '}</h2>
 
@@ -445,7 +472,6 @@ export default function RegisterMentorForm({
 
               <div>
                 <label htmlFor="email" className={labelClass}>{' '}{t('email')}{' '}{requiredMark}{' '}
-                  <span className="font-normal text-ink-soft">{' '}{t('emailPrivate')}{' '}</span>
                 </label>
 
                 <input
@@ -579,7 +605,7 @@ export default function RegisterMentorForm({
                     <Image
                       src={imagePreview}
                       alt={t('preview')}
-                      className="h-[130px] w-[130px] animate-rise-in rounded-card object-cover"
+                      className="h-[130px] w-[130px] animate-rise-in rounded-card object-contain"
                       unoptimized
                       width={130}
                       height={130}
@@ -650,10 +676,10 @@ export default function RegisterMentorForm({
 
                 <div>
                   <label htmlFor="workplace" className={labelClass}>{' '}{t('company')}{' '}{requiredMark}{' '}
-                    <a data-tooltip-id="workplace-tip">
+                    <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="workplace-tip">
                       <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                     </a>
-                    <Tooltip id="workplace-tip" place="right" className="z-50">
+                    <Tooltip id="workplace-tip" place="right" className="z-50 !max-w-[min(320px,calc(100vw-24px))] !whitespace-normal break-words">
                       <span>{' '}{t('companyHint')}{' '}</span>
                     </Tooltip>
                   </label>
@@ -679,7 +705,7 @@ export default function RegisterMentorForm({
                 <select
                   {...register('experience', { required: true })}
                   id="experience"
-                  className={classNames('field', errors.experience && 'field-error')}
+                  className={classNames('field cursor-pointer !pr-10', errors.experience && 'field-error')}
                 >
                   <option value="">{' '}{t('selectExperience')}{' '}</option>
                   {Object.keys(filters.experience).map((item) => (
@@ -703,10 +729,10 @@ export default function RegisterMentorForm({
 
             <div>
               <label htmlFor="tags" className={labelClass}>{' '}{t('specialization')}{' '}{requiredMark}{' '}
-                <a data-tooltip-id="tags-tip">
+                <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="tags-tip">
                   <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                 </a>
-                <Tooltip id="tags-tip" place="right" className="z-50">
+                <Tooltip id="tags-tip" place="right" className="z-50 !max-w-[min(320px,calc(100vw-24px))] !whitespace-normal break-words">
                   <span>{' '}{t('specializationHint')}{' '}<br />{' '}{t('tagsSearchHint')}{' '}<br />{' '}{t('tagsProfileHint')}{' '}<br />{' '}{t('tagsValidation')}{' '}</span>
                 </Tooltip>
               </label>
@@ -748,10 +774,10 @@ export default function RegisterMentorForm({
 
             <div>
               <label htmlFor="about" className={labelClass}>{' '}{t('about')}{' '}{requiredMark}{' '}
-                <a data-tooltip-id="about-tip">
+                <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="about-tip">
                   <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                 </a>
-                <Tooltip id="about-tip" place="right" className="z-50">
+                <Tooltip id="about-tip" place="right" className="z-50 !max-w-[min(320px,calc(100vw-24px))] !whitespace-normal break-words">
                   <span>{' '}{t('aboutHintPrefix')}{' '}<br />{' '}{t('aboutHintSuffix')}{' '}</span>
                 </Tooltip>
               </label>
@@ -764,6 +790,8 @@ export default function RegisterMentorForm({
                 render={({ field }) => (
                   <Wysiwyg
                     content={field.value}
+                    placeholder={t('aboutPlaceholder')}
+                    label={t('about')}
                     onUpdate={(editor) => field.onChange(editor.getHTML())}
                   />
                 )}
@@ -774,10 +802,10 @@ export default function RegisterMentorForm({
 
             <div>
               <label htmlFor="description" className={labelClass}>{' '}{t('help')}{' '}{requiredMark}{' '}
-                <a data-tooltip-id="description-tip">
+                <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="description-tip">
                   <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                 </a>
-                <Tooltip id="description-tip" place="right" className="z-50">
+                <Tooltip id="description-tip" place="right" className="z-50 !max-w-[min(320px,calc(100vw-24px))] !whitespace-normal break-words">
                   <span>{' '}{t('helpHint')}{' '}<br />
                   </span>
                   <em>
@@ -802,6 +830,8 @@ export default function RegisterMentorForm({
                 render={({ field }) => (
                   <Wysiwyg
                     content={field.value}
+                    placeholder={t('helpPlaceholder')}
+                    label={t('help')}
                     onUpdate={(editor) => field.onChange(editor.getHTML())}
                   />
                 )}
@@ -812,10 +842,10 @@ export default function RegisterMentorForm({
 
             <div>
               <label htmlFor="competencies" className={labelClass}>{' '}{t('skills')}{' '}{requiredMark}{' '}
-                <a data-tooltip-id="competencies-tip">
+                <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="competencies-tip">
                   <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                 </a>
-                <Tooltip id="competencies-tip" place="right" className="z-50">
+                <Tooltip id="competencies-tip" place="right" className="z-50 !max-w-[min(320px,calc(100vw-24px))] !whitespace-normal break-words">
                   <span>{' '}{t('skillsHint')}{' '}</span>
                 </Tooltip>
               </label>
@@ -836,10 +866,10 @@ export default function RegisterMentorForm({
 
             <div>
               <label htmlFor="calendarUrl" className={labelClass}>{' '}{t('calendarLabel')}{' '}{' '}
-                <a data-tooltip-id="calendar-tip">
+                <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="calendar-tip">
                   <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                 </a>
-                <Tooltip id="calendar-tip" place="right" className="z-50">
+                <Tooltip id="calendar-tip" place="right" className="z-50 !max-w-[min(320px,calc(100vw-24px))] !whitespace-normal break-words">
                   <span>{' '}{t('registerCalendarHint')}{' '}</span>
                 </Tooltip>
               </label>
@@ -901,6 +931,7 @@ export default function RegisterMentorForm({
 
           <div className="flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:gap-4">
             <button
+              ref={submitRef}
               type="submit"
               className="button px-[30px] py-[15px] text-[15px]"
               disabled={isLoading || !captchaToken}
@@ -918,6 +949,36 @@ export default function RegisterMentorForm({
             <span className="text-[13px] leading-[1.5] text-ink-soft">{' '}{t('magicLinkHint')}{' '}</span>
           </div>
         </form>
+        {pendingRegistration && (
+          <Dialog open onClose={() => setPendingRegistration(null)} initialFocus={cancelDialogRef} className="relative z-[100]">
+            <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+            <div className="fixed inset-0 flex items-center justify-center overflow-y-auto p-5">
+            <DialogPanel className="w-full max-w-md rounded-panel bg-white p-6 shadow-dropdown">
+              <DialogTitle as="h2" className="text-xl">{t('confirmEmailTitle')}</DialogTitle>
+              <p>{t('confirmEmailPrompt')}</p>
+              <p className="ph-no-capture break-all font-semibold">{pendingRegistration.email}</p>
+              <div className="flex flex-wrap gap-3">
+                <button ref={cancelDialogRef} type="button" className="button-secondary" autoFocus onClick={() => setPendingRegistration(null)}>{t('cancel')}</button>
+                {!captchaToken && <p role="status">{locale === 'ru' ? 'Проверка истекла. Отмените подтверждение и пройдите проверку снова.' : 'Verification expired. Cancel this confirmation and complete the verification again.'}</p>}
+                {usernameAvailability.status === 'checking' && <p role="status">{t('usernameChecking')}</p>}
+                {usernameAvailability.status === 'unavailable' && <p role="status" className="text-danger">{usernameAvailability.reason === 'taken' ? t('usernameTaken') : usernameAvailability.reason === 'reserved' ? t('usernameReserved') : t('usernameFormat')} {locale === 'ru' ? 'Отмените подтверждение и измените ссылку профиля.' : 'Cancel confirmation and change your profile link.'}</p>}
+                <button type="button" className="button" disabled={!captchaToken || isLoading || usernameAvailability.status === 'checking' || usernameAvailability.status === 'unavailable'} onClick={() => {
+                  void handleSubmit((data) => {
+                    const token = captchaTokenRef.current
+                    if (!token || !selectedImage || !imagePreview || usernameAvailability.status === 'checking' || usernameAvailability.status === 'unavailable') return
+                    if (data.email !== pendingRegistration.email || (data.username?.trim() || undefined) !== pendingRegistration.username) {
+                      setPendingRegistration(null)
+                      return
+                    }
+                    setPendingRegistration(null)
+                    onSubmit({ ...data, price: 'Free', username: data.username?.trim() || undefined, profilePicture: { image: imagePreview, fileName: selectedImage.name, contentType: selectedImage.type }, captchaToken: token })
+                  }, () => setPendingRegistration(null))()
+                }}>{t('confirmAndSend')}</button>
+              </div>
+            </DialogPanel>
+            </div>
+          </Dialog>
+        )}
       </div>
     </div>
   )

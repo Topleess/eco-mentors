@@ -69,6 +69,8 @@ func importTelegramMessage(ctx context.Context, pool *pgxpool.Pool, m telegramIm
 	return id, created, nil
 }
 
+const telegramHTTPScheme = "http"
+
 //nolint:gocyclo // Import validation and transactional flow are deliberately kept together.
 func importTelegramMessageTx(ctx context.Context, tx pgx.Tx, m telegramImportMessage) (string, bool, error) {
 	parsed := parser.Parse(m.Message)
@@ -78,7 +80,7 @@ func importTelegramMessageTx(ctx context.Context, tx pgx.Tx, m telegramImportMes
 	}
 	if source != "" {
 		u, err := url.Parse(source)
-		if err != nil || (u.Scheme != telegramHTTPSScheme && u.Scheme != "http") || u.Host == "" {
+		if err != nil || (u.Scheme != telegramHTTPSScheme && u.Scheme != telegramHTTPScheme) || u.Host == "" {
 			return "", false, errInvalidTelegramSource
 		}
 	}

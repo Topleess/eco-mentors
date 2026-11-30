@@ -216,6 +216,14 @@ func (f *fakeRepo) GetJobModeratorByID(_ context.Context, moderatorID string) (*
 	return nil, nil
 }
 
+func (f *fakeRepo) FindCurrentModeratorLoginJob(ctx context.Context, id, address, _ string) (string, bool, error) {
+	m, err := f.GetJobModeratorByID(ctx, id)
+	if err != nil || m == nil || m.Email != address {
+		return "", false, err
+	}
+	return m.Name, true, nil
+}
+
 func (f *fakeRepo) GetJobReviewByID(_ context.Context, reviewID string) (*JobReview, error) {
 	if f.reviewErr != nil {
 		return nil, f.reviewErr

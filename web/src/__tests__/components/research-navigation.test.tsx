@@ -7,7 +7,7 @@ jest.mock('@/components/layout/LanguageSwitcher', () => ({ __esModule: true, def
 
 it.each([['ru', 'Будь в теме', 'Открыть меню'], ['en', 'Stay informed', 'Open menu']] as const)('uses the same ordered links on desktop and mobile in %s', (locale, label, menu) => {
   render(<I18nProvider locale={locale}><NavHeader /></I18nProvider>)
-  const expected = ['/about', '/vacancies', '/research', '/mentor/login', '/bementor']
+  const expected = ['/about', '/donate', '/vacancies', '/research', '/mentor/login', '/bementor']
   const desktop = screen.getByRole('navigation', { hidden: true })
   expect(within(desktop).getAllByRole('link', { hidden: true }).map(link => link.getAttribute('href'))).toEqual(expected)
   expect(within(desktop).getByText(label)).toHaveAttribute('href', '/research')

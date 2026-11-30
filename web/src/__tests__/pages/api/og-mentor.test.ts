@@ -80,8 +80,9 @@ describe('api/og/mentor identity', () => {
     expect(res.statusCode).toBe(200)
     const [tree, options] = mockImageResponse.mock.calls[0]
     const content = JSON.stringify(tree)
-    expect(content).toContain('Лаборатория')
-    expect(content).toContain('ЭкоКарьеры')
+    expect(content).toContain('eco-mentors')
+    expect(content).not.toContain('Лаборатория')
+    expect(content).not.toContain('ЭкоКарьеры')
     expect(content).not.toContain('OPENMENTOR')
     expect(options.fonts.map((font: { name: string }) => font.name)).toEqual(['Inter'])
   })

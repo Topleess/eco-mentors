@@ -5,16 +5,11 @@ set -euo pipefail
 # component that takes one. Two components that pick the same key exclude each
 # other silently: no error, no log, just a job or a script that waits for — or
 # is refused by — something entirely unrelated to it. Nothing in the type system
-# or the SQL can catch that, because the keys are plain integers in four
-# different files across two languages.
+# or the SQL can catch that, because keys appear in multiple files and languages.
 #
-# So this asserts the whole inventory at once: which keys are deliberately
-# SHARED, which must be distinct, and that the inventory is complete. Adding a
-# fifth lock without adding it here is the failure mode this is aimed at, which
-# is why the count is asserted too.
-#
-# C12/D82 added the cron lease and the migration-intents consumer lock, taking
-# the inventory from two keys to four.
+# The inventory asserts deliberately SHARED keys, compares numeric literals,
+# and checks that every call-site file is registered. Hashed bigint keys are
+# recorded separately below; their collision freedom cannot be proven here.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -73,6 +68,27 @@ JS_SLUG_D="$(to_decimal "$JS_SLUG")"
 CRON_LEASE_D="$(to_decimal "$CRON_LEASE")"
 INTENTS_D="$(to_decimal "$INTENTS")"
 DBTEST_D="$(to_decimal "$DBTEST")"
+STAFF="$(extract "$REPO_ROOT/api/internal/handlers/staff_accounts.go" \
+    'pg_advisory_xact_lock\(([0-9]+)\)')"
+STAFF_D="$(to_decimal "$STAFF")"
+STAFF_TEST="$(extract "$REPO_ROOT/api/internal/handlers/staff_identity_db_test.go" \
+    'pg_advisory_xact_lock\(([0-9]+)\)')"
+if [ "$STAFF_D" != "$(to_decimal "$STAFF_TEST")" ]; then
+    fail "staff concurrency tests must take the same advisory lock as staff account writes"
+fi
+
+# Hashed one-bigint keys share the bigint lock space with staff and dbtest.
+# Text prefixes distinguish inputs, not hash outputs: hash collisions with one
+# another or numeric keys remain possible and cannot be ruled out statically.
+# Verify the exact key expressions, including the intentionally shared
+# publication key used by the polling and publishing paths.
+assert_expression() {
+    grep -F -c "$2" "$REPO_ROOT/$1" >/dev/null || fail "advisory-lock expression changed in $1: $2"
+}
+assert_expression api/internal/handlers/telegram_import.go 'fmt.Sprintf("telegram:%d:%d", m.Chat.ID, m.MessageID)'
+assert_expression api/internal/handlers/telegram_poll.go '"telegram-poll:"+key'
+assert_expression api/internal/handlers/telegram_poll.go "pg_advisory_xact_lock(hashtextextended('telegram-vacancy-publication',0))"
+assert_expression api/internal/handlers/telegram_vacancy.go "pg_advisory_lock(hashtextextended('telegram-vacancy-publication',0))"
 
 # --- The one pair that MUST match -----------------------------------------
 if [ "$GO_SLUG_D" != "$JS_SLUG_D" ]; then
@@ -82,8 +98,8 @@ echo "  ✅ slug reservation shares one key across Go and the migration script (
 
 # --- Every other pair must differ -----------------------------------------
 # Named so a failure says which two collided, not just "duplicate found".
-NAMES=("slug_reservation" "cron_job_lease" "migration_intents_consumer" "dbtest_schema_bootstrap")
-VALUES=("$GO_SLUG_D" "$CRON_LEASE_D" "$INTENTS_D" "$DBTEST_D")
+NAMES=("slug_reservation" "cron_job_lease" "migration_intents_consumer" "dbtest_schema_bootstrap" "staff_accounts")
+VALUES=("$GO_SLUG_D" "$CRON_LEASE_D" "$INTENTS_D" "$DBTEST_D" "$STAFF_D")
 
 count="${#VALUES[@]}"
 i=0
@@ -97,7 +113,7 @@ while [ "$i" -lt "$count" ]; do
     done
     i=$((i + 1))
 done
-echo "  ✅ the $count distinct advisory-lock namespaces do not collide"
+echo "  ✅ the $count inventoried numeric keys are distinct (hashed keys are not checked for collisions)"
 
 # --- The inventory is complete --------------------------------------------
 # Every pg_advisory / pg_try_advisory call site in the repo has to be one of the
@@ -105,6 +121,11 @@ echo "  ✅ the $count distinct advisory-lock namespaces do not collide"
 EXPECTED=(
     "api/internal/repository/slug_history_repository.go"
     "api/internal/worker/repository.go"
+    "api/internal/handlers/staff_accounts.go"
+    "api/internal/handlers/staff_identity_db_test.go"
+    "api/internal/handlers/telegram_import.go"
+    "api/internal/handlers/telegram_poll.go"
+    "api/internal/handlers/telegram_vacancy.go"
     "api/test/dbtest/dbtest.go"
     "infra/migration/migrate-mentors.js"
 )

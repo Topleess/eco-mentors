@@ -46,7 +46,10 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	}
 	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && len([]rune(v.Title)) <= 200 && len([]rune(v.Company)) <= 200 && oneOf(v.Status, "draft", vacancyPublishedStatus, "archived") && (v.Status == "draft" && v.WorkFormat == "" || oneOf(v.WorkFormat, "remote", "hybrid", "office")) && (v.Status == "draft" && v.Experience == "" || oneOf(v.Experience, "none", "junior", "middle", "senior", "years3to6", "years6plus")) && (v.Status == "draft" && v.Employment == "" || oneOf(v.Employment, "fullTime", "partTime", "internship")) && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!update || v.Version > 0)
 	v.SourceURL = strings.TrimSpace(v.SourceURL)
-	valid = valid && validVacancySourceURL(v.SourceURL)
+	if !validVacancySourceURL(v.SourceURL) {
+		c.JSON(400, gin.H{"error": "Invalid public vacancy link", "code": "invalid_vacancy_source_url"})
+		return
+	}
 	if v.Status != "draft" {
 		valid = valid && strings.TrimSpace(v.Title) != "" && strings.TrimSpace(v.Company) != "" && v.IndustryID != "" && v.CityID != ""
 	}
@@ -104,14 +107,18 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 			return
 		}
 	}
-	for _, ref := range []struct{ table, id, old string }{{"vacancy_industries", v.IndustryID, oldIndustry}, {"vacancy_cities", v.CityID, oldCity}} {
+	for _, ref := range []struct{ table, id, old string }{{vacancyIndustriesTable, v.IndustryID, oldIndustry}, {"vacancy_cities", v.CityID, oldCity}} {
 		if ref.id == "" {
 			continue
 		}
-		var active bool
-		err = tx.QueryRow(ctx, "SELECT active FROM "+ref.table+" WHERE id=$1 FOR SHARE", ref.id).Scan(&active)
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && !active && ref.id != ref.old {
-			c.JSON(400, gin.H{"error": "Dictionary reference missing or inactive"})
+		selectable := "active"
+		if ref.table == vacancyIndustriesTable {
+			selectable += " AND EXISTS (SELECT 1 FROM vacancy_industry_choices WHERE industry_id=d.id)"
+		}
+		var allowed bool
+		err = tx.QueryRow(ctx, "SELECT "+selectable+" FROM "+ref.table+" d WHERE d.id=$1 FOR SHARE", ref.id).Scan(&allowed)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && !allowed && ref.id != ref.old {
+			c.JSON(400, gin.H{"error": "Dictionary reference not selectable"})
 			return
 		}
 		if err != nil {

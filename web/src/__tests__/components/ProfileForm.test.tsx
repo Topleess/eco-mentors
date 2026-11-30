@@ -87,6 +87,8 @@ describe('ProfileForm', () => {
   it('loads the current authenticated photo even when the profile has no photo URL', () => {
     renderForm({ photo_url: null })
     const photo = screen.getByRole('img', { name: /current profile/i })
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('rounded-full')
     expect(photo).toHaveAttribute('src', expect.stringContaining('/api/mentor/profile/photo'))
     fireEvent.error(photo)
     expect(screen.queryByRole('img', { name: /current profile/i })).not.toBeInTheDocument()

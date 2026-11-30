@@ -34,16 +34,15 @@ const siteJsonLd: Record<string, unknown> = {
     {
       '@type': 'Organization',
       '@id': organizationId,
-      name: 'Менторы ЭкоКарьеры',
+      name: 'eco-mentors',
       url: constants.BASE_URL,
-      logo: `${constants.BASE_URL}brand/logo/png/icon-app/icon-app-512.png`,
       description: seo.description,
       sameAs: [SOURCE_REPOSITORY_URL],
     },
     {
       '@type': 'WebSite',
       '@id': websiteId,
-      name: 'Менторы ЭкоКарьеры',
+      name: 'eco-mentors',
       url: constants.BASE_URL,
       publisher: { '@id': organizationId },
       inLanguage: 'en',

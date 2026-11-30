@@ -2,8 +2,7 @@ package repository
 
 import (
 	"context"
-	"net/url"
-	"os"
+
 	"testing"
 	"time"
 
@@ -12,18 +11,10 @@ import (
 )
 
 func TestRevokedModeratorCannotReceiveLoginToken(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("disposable DB required")
-	}
-	u, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5547", u.Host)
-	require.Equal(t, "/om_staff_test", u.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.StaffPool(t)
 	ctx := context.Background()
 	id := seedModerator(t, pool, "admin", "revoked-login")
-	_, err = pool.Exec(ctx, `UPDATE moderators SET role='revoked', revoked_role='admin', session_version=session_version+1 WHERE id=$1`, id)
+	_, err := pool.Exec(ctx, `UPDATE moderators SET role='revoked', revoked_role='admin', session_version=session_version+1 WHERE id=$1`, id)
 	require.NoError(t, err)
 	err = NewModeratorRepository(pool).SetLoginToken(ctx, id, "atk_revoked_test", time.Now().Add(time.Hour))
 	require.Error(t, err)
@@ -33,15 +24,7 @@ func TestRevokedModeratorCannotReceiveLoginToken(t *testing.T) {
 }
 
 func TestConcurrentLoginIssuanceLosesToRevocationAndReinstatement(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("disposable DB required")
-	}
-	u, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5547", u.Host)
-	require.Equal(t, "/om_staff_test", u.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.StaffPool(t)
 	ctx := context.Background()
 	id := seedModerator(t, pool, "admin", "issue-race")
 	repo := NewModeratorRepository(pool)

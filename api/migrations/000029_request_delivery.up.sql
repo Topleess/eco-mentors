@@ -1,3 +1,4 @@
+-- phase: expand
 -- New events only: historical delivery outcomes are unknown and are not replayed.
 CREATE TABLE request_deliveries (
  request_id uuid NOT NULL REFERENCES client_requests(id) ON DELETE CASCADE,

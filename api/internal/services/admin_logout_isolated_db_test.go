@@ -2,8 +2,6 @@ package services
 
 import (
 	"context"
-	"net/url"
-	"os"
 	"sync"
 	"testing"
 
@@ -13,19 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const adminLogoutDatabaseEnv = "OPENMENTOR_ADMIN_LOGOUT_TEST_DATABASE_URL"
+
 func TestAdminLogoutRejectsStaleTokens(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("isolated database required")
-	}
-	u, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5559", u.Host)
-	require.Equal(t, "/om_admin_logout_test", u.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.IsolatedPool(t, adminLogoutDatabaseEnv, 5559, "om_admin_logout_test")
 	ctx := context.Background()
 	id := uuid.NewString()
-	_, err = pool.Exec(ctx, `INSERT INTO moderators (id, name, email, role) VALUES ($1, 'Logout Test', $2, 'admin')`, id, id+"@example.test")
+	_, err := pool.Exec(ctx, `INSERT INTO moderators (id, name, email, role) VALUES ($1, 'Logout Test', $2, 'admin')`, id, id+"@example.test")
 	require.NoError(t, err)
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM moderators WHERE id=$1`, id) })
 	repo := repository.NewModeratorRepository(pool)
@@ -50,18 +42,10 @@ func TestAdminLogoutRejectsStaleTokens(t *testing.T) {
 }
 
 func TestAdminLogoutConcurrentReplay(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("isolated database required")
-	}
-	u, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5559", u.Host)
-	require.Equal(t, "/om_admin_logout_test", u.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.IsolatedPool(t, adminLogoutDatabaseEnv, 5559, "om_admin_logout_test")
 	ctx := context.Background()
 	id := uuid.NewString()
-	_, err = pool.Exec(ctx, `INSERT INTO moderators (id, name, email, role) VALUES ($1, 'Race Test', $2, 'admin')`, id, id+"@example.test")
+	_, err := pool.Exec(ctx, `INSERT INTO moderators (id, name, email, role) VALUES ($1, 'Race Test', $2, 'admin')`, id, id+"@example.test")
 	require.NoError(t, err)
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM moderators WHERE id=$1`, id) })
 	repo := repository.NewModeratorRepository(pool)

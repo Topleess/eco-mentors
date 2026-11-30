@@ -136,6 +136,7 @@ type JobsRepository interface {
 	GetJobRequestWithMentorName(ctx context.Context, requestID string) (*JobRequest, error)
 	SetRequestContactPending(ctx context.Context, requestID, contact string) (applied bool, err error)
 	GetJobModeratorByID(ctx context.Context, moderatorID string) (*JobModerator, error)
+	FindCurrentModeratorLoginJob(ctx context.Context, moderatorID, email, token string) (string, bool, error)
 	GetJobReviewByID(ctx context.Context, reviewID string) (*JobReview, error)
 
 	// CreateReviewInvitation persists a minted review capability (H4). Called
@@ -580,6 +581,17 @@ func (r *Repository) GetJobModeratorByID(ctx context.Context, moderatorID string
 		return nil, fmt.Errorf("failed to fetch moderator %s: %w", moderatorID, err)
 	}
 	return &m, nil
+}
+
+func (r *Repository) FindCurrentModeratorLoginJob(ctx context.Context, id, email, token string) (string, bool, error) {
+	const query = `SELECT name FROM moderators WHERE id=$1 AND email::text=$2
+		AND role IN ('admin','moderator') AND login_token=$3 AND login_token_expires_at>now()`
+	var name string
+	err := r.pool.QueryRow(ctx, query, id, email, repository.HashOneTimeToken(token)).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return name, err == nil, err
 }
 
 // listJobMentors runs a mentors query returning (id, name, email) rows.

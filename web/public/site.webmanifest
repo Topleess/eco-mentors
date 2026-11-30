@@ -1,18 +1,11 @@
 {
-  "name": "Лаборатория ЭкоКарьеры",
-  "short_name": "ЭкоКарьеры",
+  "name": "eco-mentors",
+  "short_name": "eco-mentors",
   "icons": [
     {
-      "src": "/brand/logo/png/icon-app/icon-app-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/logo/png/icon-app/icon-app-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/eco-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ],
   "theme_color": "#70E852",

@@ -2,8 +2,11 @@ package worker
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"github.com/openmentor-io/openmentor/api/pkg/analytics"
@@ -25,7 +28,6 @@ type moderatorLoginPayload struct {
 	Type           string `json:"type"`
 	ModeratorID    string `json:"moderator_id"`
 	ModeratorEmail string `json:"moderator_email"`
-	ModeratorName  string `json:"moderator_name"`
 	LoginURL       string `json:"login_url"`
 }
 
@@ -107,11 +109,8 @@ func (h *Handlers) MentorLoginEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
 
-// ModeratorLoginEmail ports openmentor-func/moderator-login-email/index.ts:
-// send the magic-link login email to a moderator/admin. The recipient comes
-// from the payload or - when moderator_id is set - from the moderators
-// table; the name defaults to "moderator". As in the func, the message
-// reuses the mentor-login template.
+// ModeratorLoginEmail sends the staff magic link to the mailbox for which it
+// was issued. A delayed job must never resolve a replacement recipient.
 func (h *Handlers) ModeratorLoginEmail(c *gin.Context) {
 	ctx := c.Request.Context()
 	const job = "moderator-login-email"
@@ -133,55 +132,40 @@ func (h *Handlers) ModeratorLoginEmail(c *gin.Context) {
 		return props
 	}
 
-	if payload.LoginURL == "" {
-		h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.ModeratorDistinctID(payload.ModeratorID), moderatorProps("missing_login_url"))
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "error": "Invalid payload: missing login_url"})
+	token, ok := moderatorLoginURLToken(payload.LoginURL)
+	id, idErr := uuid.Parse(payload.ModeratorID)
+	if !ok || idErr != nil || id.String() != payload.ModeratorID || payload.ModeratorEmail == "" {
+		h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.SystemDistinctID("worker"), map[string]interface{}{"outcome": "invalid_payload"})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "error": "Invalid staff login job"})
 		return
 	}
 
-	recipientEmail := payload.ModeratorEmail
-	recipientName := payload.ModeratorName
-	if recipientName == "" {
-		recipientName = "moderator"
-	}
-
-	if payload.ModeratorID != "" {
-		moderator, err := h.repo.GetJobModeratorByID(ctx, payload.ModeratorID)
-		if err != nil {
-			logger.Error("[Moderator Login Email] Failed to fetch moderator",
-				zap.String("moderator_id", payload.ModeratorID), logger.RedactedError(err))
-			h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.SystemDistinctID("worker"), map[string]interface{}{
-				"outcome":    "error",
-				"error_type": errTypeDBError,
-			})
-			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "error": "Failed to fetch moderator"})
-			return
-		}
-		if moderator == nil {
-			logger.Warn("[Moderator Login Email] Moderator not found", zap.String("moderator_id", payload.ModeratorID))
-			h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.ModeratorDistinctID(payload.ModeratorID), moderatorProps("moderator_not_found"))
-			c.JSON(http.StatusNotFound, gin.H{"success": false, "error": "Moderator not found"})
-			return
-		}
-		if moderator.Email != "" {
-			recipientEmail = moderator.Email
-		}
-		if moderator.Name != "" {
-			recipientName = moderator.Name
-		}
-	}
-
-	if recipientEmail == "" {
-		h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.ModeratorDistinctID(payload.ModeratorID), moderatorProps("missing_moderator_email"))
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "error": "Invalid payload: missing moderator email"})
+	name, current, err := h.repo.FindCurrentModeratorLoginJob(ctx, payload.ModeratorID, payload.ModeratorEmail, token)
+	if err != nil {
+		logger.Error("[Moderator Login Email] Failed to check login job", logger.RedactedError(err))
+		h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.SystemDistinctID("worker"), map[string]interface{}{
+			"outcome":    "error",
+			"error_type": errTypeDBError,
+		})
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "error": "Failed to check login job"})
 		return
+	}
+	if !current {
+		logger.Info("[Moderator Login Email] Skipping stale login job")
+		h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.SystemDistinctID("worker"), map[string]interface{}{"outcome": "stale_login_job"})
+		c.JSON(http.StatusOK, gin.H{"success": true, "skipped": true})
+		return
+	}
+	if name == "" {
+		name = "moderator"
 	}
 
 	sendErr := h.sendEmail(ctx, job, email.Message{
-		TemplateName: "mentor-login",
-		Recipient:    recipientEmail,
+		TemplateName:          "mentor-login",
+		Recipient:             payload.ModeratorEmail,
+		RequireExactRecipient: true,
 		Props: map[string]interface{}{
-			"mentor_name": recipientName,
+			"mentor_name": name,
 			"login_url":   payload.LoginURL,
 		},
 	})
@@ -194,7 +178,22 @@ func (h *Handlers) ModeratorLoginEmail(c *gin.Context) {
 		return
 	}
 
-	logger.Info("[Moderator Login Email] Sent", zap.String("moderator_id", payload.ModeratorID))
+	logger.Info("[Moderator Login Email] Sent")
 	h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.ModeratorDistinctID(payload.ModeratorID), moderatorProps("success"))
 	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+func moderatorLoginURLToken(raw string) (string, bool) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil || u.Fragment != "" {
+		return "", false
+	}
+	if !strings.HasSuffix(u.Path, "/admin/auth/callback") {
+		return "", false
+	}
+	query, err := url.ParseQuery(u.RawQuery)
+	if err != nil || len(query) != 1 || len(query["token"]) != 1 || query["token"][0] == "" {
+		return "", false
+	}
+	return query["token"][0], true
 }

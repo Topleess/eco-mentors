@@ -1,3 +1,5 @@
+-- phase: expand
+-- The conditional check preserves the previous non-null requirements for existing writers.
 -- Imported messages retain immutable provenance separately from editable vacancies.
 ALTER TABLE vacancies ALTER COLUMN industry_id DROP NOT NULL, ALTER COLUMN city_id DROP NOT NULL;
 ALTER TABLE vacancies ADD CONSTRAINT vacancies_dictionary_required_for_public CHECK (status = 'draft' OR (industry_id IS NOT NULL AND city_id IS NOT NULL));

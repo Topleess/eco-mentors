@@ -129,7 +129,7 @@ export default function Bementor(): JSX.Element {
               <p className="my-0 text-[15px] font-bold leading-[1.4] text-ink">
                 {t('whoWeReLookingFor')}</p>
               <p className="mb-0 mt-2 text-sm leading-[1.6] text-ink-soft">
-                {t('peopleWhoDoTheWorkTheyMentor')}{' '}<span className="font-semibold text-mint-ink">{t('forFree')}</span> {t('isWarmlyEncouragedCommunityHelpIsWhat')}{' '}
+                {t('mentorApplicationFreeIntro')}{' '}
                 <Link className="link" href="/faq#mentors">
                   {t('mentorFaq')}</Link>
                 .

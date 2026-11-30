@@ -30,7 +30,7 @@ describe.each(['ru', 'en'] as const)('public copy (%s)', (locale) => {
 
   it('links to the EcoCareer Laboratory materials', () => {
     render(<I18nProvider locale={locale}><About /></I18nProvider>)
-    expect(screen.getByText(locale === 'ru' ? 'Eco Mentors — часть Лаборатории ЭкоКарьеры.' : 'Eco Mentors is part of the EcoCareer Laboratory.')).toBeInTheDocument()
+    expect(screen.getByText(locale === 'ru' ? /Платформа органично входит в проект «Лаборатория ЭкоКарьеры»/ : /The platform is an integral part of the EcoCareer Laboratory project/)).toBeInTheDocument()
     for (const href of ['https://t.me/EcoCartaMsk', 'https://ecocareerguide.ru/', 'https://rutube.ru/video/e1b2aea3244dca0f496f12531c4cab7c/']) {
       expect(document.querySelector(`a[href="${href}"]`)).toBeInTheDocument()
     }

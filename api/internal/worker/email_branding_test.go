@@ -22,8 +22,16 @@ func TestEmailBrandUsesConfiguredBaseURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(got.HTML, `src="https://client.example/brand/logo/svg/logo-horizontal.svg"`) {
-		t.Error("configured brand URL missing")
+	if !strings.Contains(got.HTML, "eco-mentors") {
+		t.Error("eco-mentors branding missing")
+	}
+	for _, link := range []string{`href="https://client.example"`, `href="https://client.example/mentor/login"`} {
+		if !strings.Contains(got.HTML, link) {
+			t.Errorf("configured HTML link missing: %s", link)
+		}
+	}
+	if strings.Contains(got.HTML, "https://wrong.example") || strings.Contains(got.Text, "https://wrong.example") {
+		t.Error("caller-provided base URL leaked into rendered email")
 	}
 	if !strings.Contains(got.Text, "https://client.example/mentor/login") {
 		t.Error("configured login URL missing")

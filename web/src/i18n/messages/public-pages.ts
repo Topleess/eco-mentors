@@ -8,6 +8,7 @@ const topicMessages = Object.fromEntries(
 ) as Record<MentorTag, { en: string; ru: string }>
 
 export const messages = {
+  mentorApplicationFreeIntro: { en: 'We welcome specialists in ecology and sustainable development who can share practical experience. As a reminder, platform rules require interactions with mentees to be free of charge. Read the', ru: 'Приглашаем специалистов в сфере экологии и устойчивого развития, готовых делиться практическим опытом. Напоминаем, что по правилам платформы взаимодействие с менти осуществляется на безвозмездной основе. Подробнее — в разделе' },
   freeSessionAnswer: { en: 'Mentoring sessions are free.', ru: 'Встречи с ментором бесплатные.' },
   aboutProjectHeading: { en: 'About the project', ru: 'О проекте' },
   aboutProjectDescription: { en: 'Eco Mentors is part of the EcoCareer Laboratory.', ru: 'Eco Mentors — часть Лаборатории ЭкоКарьеры.' },
@@ -57,7 +58,7 @@ export const messages = {
   "openmentorIoAbout": { en: "EcoCareer Mentors · About", ru: "Менторы ЭкоКарьеры · О проекте" },
   peopleHelpingPeople: { en: "People helping people", ru: "Люди помогают людям" },
   grow: { en: "grow", ru: "расти" },
-  "whatOpenmentorIsWhyItSFree": { en: "Mentoring for careers in ecology and environmental practice.", ru: "Наставничество для карьеры в сфере экологии и экологической практики." },
+  "whatOpenmentorIsWhyItSFree": { en: "Mentoring for careers in ecology and sustainable development.", ru: "Наставничество для карьеры в сфере экологии и устойчивого развития." },
   whyThisExists: { en: "Why this exists", ru: "Зачем это нужно" },
   "almostEveryoneWhoGrewInTechCan": { en: "Environmental work brings practical questions: preparing reports, planning projects, choosing a career path or learning GIS. A mentor can help you work through them.", ru: "В экологической работе возникают практические вопросы: как подготовить отчётность, спланировать проект, выбрать карьерный путь или освоить ГИС. Ментор поможет разобраться в них." },
   "openmentorMakesThoseConversationsEasyToStart": { en: "EcoCareer Mentors connects people seeking guidance with specialists ready to share their experience. Browse profiles and send a request without an account.", ru: "Менторы ЭкоКарьеры объединяют тех, кому нужна поддержка, и специалистов, готовых делиться опытом. Изучайте профили и отправляйте запросы без регистрации." },
@@ -123,7 +124,7 @@ export const messages = {
   howDoILogInINever: { en: "How do I log in? I never set a password.", ru: "Как войти? Я не задавал пароль." },
   thereAreNoPasswordsGoToThe: { en: "There are no passwords. Go to the", ru: "Паролей нет. Откройте" },
   loginPage: { en: "login page", ru: "страницу входа" },
-  enterTheEmailYouRegisteredWithAnd: { en: ", enter the email you registered with, and we’ll send you a magic link that signs you in. Nothing to remember, nothing to leak.", ru: ", укажите почту, с которой регистрировались, и мы пришлём ссылку для входа. Нечего запоминать и нечему утекать." },
+  enterTheEmailYouRegisteredWithAnd: { en: ", enter the email you registered with. You don't need a password; we’ll send a sign-in link to your email.", ru: ", укажите почту, с которой регистрировались. Пароль не нужен для входа, мы пришлём ссылку на электронную почту." },
   howDoRequestsWorkWhatAmI: { en: "How do requests work? What am I supposed to do with one?", ru: "Как работают запросы? Что с ними делать?" },
   whenAMenteeContactsYouTheRequest: { en: 'When a mentee contacts you, the request appears in your dashboard and you receive an email. Contact them directly to agree on the format and time.', ru: 'Когда менти обращается к вам, запрос появляется в личном кабинете и приходит письмо. Свяжитесь с менти напрямую, чтобы договориться о формате и времени.' },
   oneAskFromUsKeepTheRequest: { en: "One ask from us: keep the request status updated in your dashboard (contacted → working → done). It takes two clicks, stops our reminder emails, and when you mark a session done, the mentee gets invited to leave you a review.", ru: "Одна просьба: обновляйте статус запроса в личном кабинете (связались → в работе → завершено). Это пара кликов, которая останавливает напоминания. После отметки о завершении менти получит приглашение оставить отзыв." },

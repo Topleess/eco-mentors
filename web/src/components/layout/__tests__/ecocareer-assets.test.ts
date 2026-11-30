@@ -18,7 +18,7 @@ describe('EcoCareer asset contract', () => {
     expect(read('src/styles/brand-tokens.css')).toEqual(read('../brand/colors/tokens.css'))
     for (const color of ['#000000', '#70E852', '#C9FFBF', '#FFFFFF']) expect(read('src/styles/brand-tokens.css').toString()).toContain(color)
     const manifest = JSON.parse(read('public/site.webmanifest').toString())
-    expect(manifest.name).toBe('Лаборатория ЭкоКарьеры')
+    expect(manifest.name).toBe('eco-mentors')
     expect(manifest.theme_color).toBe('#70E852')
     for (const size of [192, 512]) expect(read(`public/brand/logo/png/icon-app/icon-app-${size}.png`)).toEqual(read(`../brand/logo/png/icon-app/icon-app-${size}.png`))
   })

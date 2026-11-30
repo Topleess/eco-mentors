@@ -59,7 +59,7 @@ export function VacancyApplicationForm(): JSX.Element {
     {error && <p role="alert" className="rounded-field border border-danger/40 bg-danger/5 p-3 text-sm text-danger">{t(error)}</p>}
     <label className={labelClass}>{e('title')}<input className={inputClass} name="title" required maxLength={200} /></label>
     <label className={labelClass}>{e('company')}<input className={inputClass} name="company" required maxLength={200} /></label>
-    <label className={labelClass}>{t('industry')}<select className={selectClass} name="industryId" required defaultValue=""><option value="">{t('chooseIndustry')}</option>{dict?.industries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+    <label className={labelClass}>{t('industry')}<select aria-label={t('industry')} className={selectClass} name="industryId" required defaultValue=""><option value="">{t('chooseIndustry')}</option>{dict?.industries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <label className={labelClass}>{e('city')}<select className={selectClass} name="cityId" required defaultValue=""><option value="">{t('chooseCity')}</option>{dict?.cities.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <label className={labelClass}>{t('workFormat')}<select className={selectClass} name="workFormat">{(['office', 'remote', 'hybrid'] as const).map(key => <option key={key} value={key}>{t(key)}</option>)}</select></label>
     <label className={labelClass}>{t('experience')}<select className={selectClass} name="experience">{(['none', 'middle', 'years3to6', 'years6plus'] as const).map(key => <option key={key} value={key}>{t(key)}</option>)}</select></label>

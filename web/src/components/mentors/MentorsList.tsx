@@ -41,10 +41,7 @@ function MentorCard({
   /** 0-based stagger slot for the first-mount rise-in, or null for none. */
   entranceIndex: number | null
 }): JSX.Element {
-  // Photos are keyed by slug in object storage and the API payload carries
-  // no explicit photo URL (uploading one is part of registration), so the
-  // card always attempts the slug-based image and falls back to initials
-  // when it doesn't exist (migrated/edge-case profiles).
+  // Attempt the photo and fall back to initials for mentors without one.
   const [photoFailed, setPhotoFailed] = useState(false)
   const photoSrc = photoFailed
     ? null
@@ -65,7 +62,6 @@ function MentorCard({
       mentor_slug: mentor.slug,
       position,
       has_photo: !photoFailed,
-      // Absent photoStyle renders as the frame treatment (see photo block).
       photo_style: mentor.photoStyle ?? 'frame',
       is_new: mentor.isNew,
       sessions_count: sessions,
@@ -88,10 +84,7 @@ function MentorCard({
           : undefined
       }
     >
-      {/* Photo block: pastel gradient + one of three states (design 10 —
-          hero cut-out / fallback A arch tile / fallback B initials).
-
-          The photos stay alt="" DELIBERATELY: they sit inside the card's
+      {/* The photos stay alt="" deliberately: they sit inside the card's
           link, which already carries the name, role and workplace as text,
           so descriptive alt would be concatenated into the link's accessible
           name and announce every card twice. The same image on the profile
@@ -101,32 +94,21 @@ function MentorCard({
         className={classNames(
           'relative h-[140px] sm:h-[200px]',
           mentorPastelGradClass(mentor.slug),
-          photoSrc && mentor.photoStyle !== 'hero' && 'flex items-end justify-center',
           !photoSrc && 'flex items-center justify-center'
         )}
       >
-        {photoSrc && mentor.photoStyle === 'hero' && (
-          <Image
-            src={photoSrc}
-            alt=""
-            width={170}
-            height={180}
-            unoptimized
-            onError={() => setPhotoFailed(true)}
-            className="absolute bottom-0 left-1/2 h-[122px] w-[112px] -translate-x-1/2 object-cover object-top contrast-[1.03] transition-transform duration-180 mix-blend-multiply group-hover:scale-[1.03] sm:h-[180px] sm:w-[170px]"
-          />
-        )}
-
-        {photoSrc && mentor.photoStyle !== 'hero' && (
-          <Image
-            src={photoSrc}
-            alt=""
-            width={150}
-            height={160}
-            unoptimized
-            onError={() => setPhotoFailed(true)}
-            className="block h-[110px] w-[100px] rounded-t-panel border-[3px] border-b-0 border-white/75 object-cover object-[center_20%] transition-transform duration-180 group-hover:scale-[1.03] sm:h-[160px] sm:w-[150px]"
-          />
+        {photoSrc && (
+          <div className={classNames('absolute inset-x-2 bottom-2', mentor.isNew || sessions > 0 ? 'top-10' : 'top-2')}>
+            <Image
+              src={photoSrc}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 320px, 50vw"
+              unoptimized
+              onError={() => setPhotoFailed(true)}
+              style={{ objectFit: 'contain' }}
+            />
+          </div>
         )}
 
         {!photoSrc && (

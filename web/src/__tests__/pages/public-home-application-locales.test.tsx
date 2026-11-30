@@ -21,6 +21,12 @@ jest.mock('@/lib/logger', () => ({ __esModule: true, default: { info: jest.fn() 
 jest.mock('@/lib/posthog', () => ({ captureException: jest.fn() }))
 jest.mock('@/lib/analytics', () => ({ __esModule: true, default: { event: jest.fn(), events: {} } }))
 
+it.each(['ru', 'en'] as const)('reminds applicants that sessions are free (%s)', (locale) => {
+  const { container } = render(<I18nProvider locale={locale}><Bementor /></I18nProvider>)
+  expect(container.textContent).not.toMatch(/стоимость встречи вы назначаете|оплате платных|set your session price|paid sessions/i)
+  expect(container.textContent).toMatch(locale === 'ru' ? /взаимодействие с менти осуществляется на безвозмездной основе/i : /interactions with mentees to be free of charge/i)
+})
+
 it('renders the Russian homepage and Russian mentor plurals', () => {
   render(<I18nProvider locale="ru"><Home pageMentors={[]} /></I18nProvider>)
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Расти с теми, кто в теме')

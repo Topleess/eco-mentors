@@ -4,24 +4,20 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/openmentor-io/openmentor/api/test/dbtest"
 	"github.com/stretchr/testify/require"
 )
 
 func deliveryTestRepository(t *testing.T) *Repository {
 	t.Helper()
-	u, err := url.Parse(os.Getenv("OPENMENTOR_TEST_DATABASE_URL"))
-	if err != nil || u.Host != "127.0.0.1:5546" || u.Path != "/openmentor_research_test" {
-		t.Skip("requires disposable database 127.0.0.1:5546/openmentor_research_test")
-	}
-	return testRepository(t)
+	// Retry sweeps are database-wide, not scoped to the request under test.
+	return NewRepository(dbtest.FreshIsolatedPool(t, "OPENMENTOR_REQUEST_DELIVERY_TEST_DATABASE_URL", 5546, "om_request_delivery_test"))
 }
 func invokeDelivery(h *Handlers, path string) int {
 	w := httptest.NewRecorder()
@@ -47,8 +43,9 @@ func TestRequestDeliveryIsolatedRetryAndDecline(t *testing.T) {
 	sender.failTemplates["new-request-mentor"] = false
 	_, err := r.pool.Exec(ctx, `UPDATE request_deliveries SET next_attempt_at=now()-interval '1 second' WHERE request_id=$1`, id)
 	require.NoError(t, err)
-	_, err = h.RetryRequestDeliveries(ctx)
+	summary, err := h.RetryRequestDeliveries(ctx)
 	require.NoError(t, err)
+	require.Equal(t, 1, summary.MentorsMatched)
 	require.Len(t, sender.attempts, 4)
 	require.Equal(t, "new-request-mentor", sender.attempts[3].TemplateName)
 	require.Equal(t, http.StatusOK, invokeDelivery(h, path))

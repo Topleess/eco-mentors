@@ -4,8 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
+
 	"strings"
 	"sync"
 	"testing"
@@ -19,18 +18,10 @@ import (
 )
 
 func TestStaffDatabaseConcurrentLastAdminAndRevocation(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("disposable database not configured")
-	}
-	parsed, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5547", parsed.Host)
-	require.Equal(t, "/om_staff_test", parsed.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.StaffPool(t)
 	ctx := context.Background()
 	a, b := uuid.NewString(), uuid.NewString()
-	_, err = pool.Exec(ctx, `INSERT INTO moderators(id,name,email,role) VALUES ($1,'A',$3,'admin'),($2,'B',$4,'admin')`, a, b, a+"@example.invalid", b+"@example.invalid")
+	_, err := pool.Exec(ctx, `INSERT INTO moderators(id,name,email,role) VALUES ($1,'A',$3,'admin'),($2,'B',$4,'admin')`, a, b, a+"@example.invalid", b+"@example.invalid")
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM staff_account_audit WHERE actor_id = ANY($1::uuid[])`, []string{a, b})
@@ -67,7 +58,7 @@ func TestStaffDatabaseConcurrentLastAdminAndRevocation(t *testing.T) {
 	} else {
 		mod = a
 	}
-	require.ErrorIs(t, store.Update(ctx, admin, 1, admin, "admin", false), errStaffLastAdmin)
+	require.ErrorIs(t, store.Update(ctx, admin, 1, admin, "admin", false), errStaffAdminHandoff)
 	repo := repository.NewModeratorRepository(pool)
 	_, before, err := repo.ModeratorSessionState(ctx, mod)
 	require.NoError(t, err)
@@ -118,15 +109,7 @@ func (p pausedStaffChecker) ModeratorSessionState(ctx context.Context, id string
 }
 
 func TestStaffInflightStaleSessionCannotMutate(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("disposable database not configured")
-	}
-	parsed, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5547", parsed.Host)
-	require.Equal(t, "/om_staff_test", parsed.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.StaffPool(t)
 	ctx := context.Background()
 	store := staffDB{pool}
 	for _, tc := range []struct {
@@ -188,18 +171,10 @@ func TestStaffInflightStaleSessionCannotMutate(t *testing.T) {
 }
 
 func TestStaffAuthorizationSessionVersionBaseline(t *testing.T) {
-	dsn := os.Getenv(dbtest.URLEnv)
-	if dsn == "" {
-		t.Skip("disposable database not configured")
-	}
-	parsed, err := url.Parse(dsn)
-	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:5547", parsed.Host)
-	require.Equal(t, "/om_staff_test", parsed.Path)
-	pool := dbtest.Pool(t)
+	pool := dbtest.StaffPool(t)
 	ctx := context.Background()
 	actor := uuid.NewString()
-	_, err = pool.Exec(ctx, `INSERT INTO moderators(id,name,email,role) VALUES ($1,'actor',$2,'admin')`, actor, actor+"@example.invalid")
+	_, err := pool.Exec(ctx, `INSERT INTO moderators(id,name,email,role) VALUES ($1,'actor',$2,'admin')`, actor, actor+"@example.invalid")
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, `DELETE FROM staff_account_audit WHERE actor_id=$1`, actor)

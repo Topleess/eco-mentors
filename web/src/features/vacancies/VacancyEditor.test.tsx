@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { VacancyEditor } from './VacancyEditor'
 import type { Vacancy } from './model'
+import { saveVacancy } from './api'
 
 jest.mock('@/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 jest.mock('./TelegramPublish', () => ({ TelegramPublish: () => null }))
@@ -42,4 +43,29 @@ test('retains and edits the public source link when saving', async () => {
   fireEvent.change(screen.getByLabelText('sourceUrl'), { target: { value: 'https://example.org/new' } })
   fireEvent.submit(screen.getByRole('form'))
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sourceUrl: 'https://example.org/new' })))
+})
+
+test('explains a rejected public link and keeps the edit available for correction', async () => {
+  global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ code: 'invalid_vacancy_source_url' }) })
+  render(<VacancyEditor vacancy={sparse} dictionaries={{ industries: [], cities: [] }} onSave={value => saveVacancy(value, sparse.id)} onCancel={() => {}} />)
+  const link = screen.getByLabelText('sourceUrl')
+  fireEvent.change(link, { target: { value: 'example.org/apply' } })
+  fireEvent.submit(screen.getByRole('form'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('sourceLinkInvalid')
+  expect(link).toHaveAttribute('aria-invalid', 'true')
+  expect(link).toHaveFocus()
+  expect(link).toHaveValue('example.org/apply')
+  fireEvent.change(link, { target: { value: 'https://example.org/apply' } })
+  expect(link).not.toHaveAttribute('aria-invalid', 'true')
+})
+
+test('explains a missing readback link instead of replacing the edit with an empty value', async () => {
+  const response = { ok: true, status: 200, json: async () => ({ vacancy: { ...sparse, version: 2 } }) }
+  global.fetch = jest.fn().mockResolvedValue(response)
+  render(<VacancyEditor vacancy={sparse} dictionaries={{ industries: [], cities: [] }} onSave={value => saveVacancy(value, sparse.id)} onCancel={() => {}} />)
+  const link = screen.getByLabelText('sourceUrl')
+  fireEvent.change(link, { target: { value: 'https://example.org/apply' } })
+  fireEvent.submit(screen.getByRole('form'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('sourceLinkNotSaved')
+  expect(link).toHaveValue('https://example.org/apply')
 })

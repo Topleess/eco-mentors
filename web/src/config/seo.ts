@@ -3,7 +3,7 @@ import constants from '@/config/constants'
 
 const seo: SEOConfig = {
   title: 'Наставники ЭкоКарьеры — карьера в сфере экологии',
-  titleSuffix: 'Менторы ЭкоКарьеры',
+  titleSuffix: 'eco-mentors',
   description:
     'Открытое сообщество менторов для передачи опыта, развития навыков и профессионального роста.',
   imageUrl: `${constants.BASE_URL}images/banner.png`,

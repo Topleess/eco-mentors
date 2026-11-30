@@ -4,13 +4,16 @@ import { useEditor, useEditorState, EditorContent, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit'
 import classNames from 'classnames'
 import sanitizeHtml from 'sanitize-html'
+import { useEffect } from 'react'
 
 interface WysiwygProps {
   content: string
   onUpdate: (editor: Editor) => void
+  placeholder?: string
+  label?: string
 }
 
-export default function Wysiwyg({ content, onUpdate }: WysiwygProps): JSX.Element {
+export default function Wysiwyg({ content, onUpdate, placeholder, label }: WysiwygProps): JSX.Element {
   const editor = useEditor({
     // Tiptap v3 folded Link into StarterKit, so it is configured here instead of
     // being added as a separate extension. Passing both would register the mark
@@ -26,7 +29,8 @@ export default function Wysiwyg({ content, onUpdate }: WysiwygProps): JSX.Elemen
     ],
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-full min-h-[110px] my-3 mx-4 focus:outline-none',
+        class: 'prose prose-sm max-w-full min-h-[134px] h-full px-4 py-3 focus:outline-none',
+        ...(label ? { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' } : {}),
       },
     },
     content: sanitizeHtml(content),
@@ -36,6 +40,17 @@ export default function Wysiwyg({ content, onUpdate }: WysiwygProps): JSX.Elemen
     immediatelyRender: false,
   })
 
+  useEffect(() => {
+    if (!editor) return
+    const sanitized = sanitizeHtml(content)
+    if (sanitized !== editor.getHTML()) {
+      editor.commands.setContent(sanitized, { emitUpdate: false })
+    }
+  }, [editor, content])
+
+  // Distinguish the pre-hydration null editor from an initialized empty editor.
+  const state = useEditorState({ editor, selector: ({ editor }) => editor ? (editor.isEmpty ? 'empty' : 'filled') : 'loading' })
+
   // `isolate` scopes the toolbar's z-10 so it can't paint over the tags dropdown above.
   return (
     <div className="relative isolate block w-full overflow-hidden rounded-field border-[1.5px] border-line bg-white transition-[border-color,box-shadow] duration-120 ease-out focus-within:border-brand-cobalt focus-within:shadow-focus-field sm:text-sm">
@@ -43,7 +58,10 @@ export default function Wysiwyg({ content, onUpdate }: WysiwygProps): JSX.Elemen
         <MenuBar editor={editor} />
       </div>
 
-      <EditorContent editor={editor} />
+      <div className="grid">
+        {placeholder && state === 'empty' && <span aria-hidden="true" className="pointer-events-none col-start-1 row-start-1 mx-4 my-3 whitespace-pre-line text-sm text-ink-soft">{placeholder}</span>}
+        <EditorContent editor={editor} className="col-start-1 row-start-1 grid" />
+      </div>
     </div>
   )
 }

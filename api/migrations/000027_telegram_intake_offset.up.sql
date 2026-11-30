@@ -1,3 +1,4 @@
+-- phase: expand
 CREATE TABLE telegram_vacancy_offsets (
  bot_key text PRIMARY KEY,
  next_update_id bigint NOT NULL CHECK (next_update_id >= 0)

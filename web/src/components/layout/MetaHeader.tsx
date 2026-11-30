@@ -98,7 +98,7 @@ export default function MetaHeader({
         }
       />
 
-      <meta property="og:site_name" content="Менторы ЭкоКарьеры" />
+      <meta property="og:site_name" content="eco-mentors" />
       <meta property="og:type" content={ogType} />
       <meta property="og:locale" content={locale === 'ru' ? 'ru_RU' : 'en_US'} />
       <meta property="og:title" content={page_title} />

@@ -6,8 +6,6 @@ import { messages } from '@/i18n/messages/public-pages'
 import { messages as formMessages } from '@/i18n/messages/forms'
 import About from '@/pages/about'
 import Faq from '@/pages/faq'
-import { getServerSideProps } from '@/pages/donate'
-import type { GetServerSidePropsContext } from 'next'
 
 jest.mock('next/head', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/components', () => ({
@@ -29,17 +27,11 @@ it.each(['ru', 'en'] as const)('removes funding, migration and upstream contact 
   expect(container.textContent).not.toMatch(/ko-fi|donation|пожертвован|Kubernetes|hello@|getmentor|usually within|в течение пары дней/i)
   expect(container.textContent).toContain('OpenMentor')
   expect(container.textContent).toContain('AGPL-3.0')
-  expect(container.querySelector('a[href="/donate"]')).toBeNull()
+  expect(container.querySelector('a[href="/donate"]')).not.toBeNull()
   expect(container.querySelector('a[href="/migrate"]')).toBeNull()
 })
 
 it('does not render a donation destination on the home page', () => {
   const source = readFileSync(join(process.cwd(), 'src/pages/index.tsx'), 'utf8')
   expect(source).not.toMatch(/href="\/donate"|donationFunded|data-section="support"/)
-})
-
-it('redirects legacy donation URLs without exposing upstream payment links', async () => {
-  await expect(getServerSideProps({} as GetServerSidePropsContext)).resolves.toEqual({
-    redirect: { destination: '/about', permanent: false },
-  })
 })

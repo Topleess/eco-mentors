@@ -1,10 +1,13 @@
 import { createTranslator, type Locale, type Messages } from '@/i18n/core'
 
 export const messages = {
+  confirmEmailTitle: { en: 'Confirm your email', ru: 'Подтвердите адрес электронной почты' },
+  confirmEmailPrompt: { en: 'Check the email address before sending your application. You will receive a confirmation email at this address.', ru: 'Проверьте адрес электронной почты перед отправкой заявки. На него придёт письмо для подтверждения адреса.' },
+  confirmAndSend: { en: 'Confirm and send', ru: 'Подтвердить и отправить' },
   mentorPrivacyConsent: { en: 'I consent to the processing of my personal data as described in the', ru: 'Я согласен(на) на обработку персональных данных в соответствии с' },
   mentorPrivacyPolicy: { en: 'Privacy Policy', ru: 'Политикой конфиденциальности' },
   mentorPublishConsent: { en: 'I agree to publish my profile information, except my email address.', ru: 'Я согласен(на) на публикацию данных моего профиля, кроме адреса электронной почты.' },
-  "helpPlaceholder": { en: "I can help:\n— develop an environmental project;\n— understand environmental documentation.", ru: "Могу помочь:\n— разработать экологический проект;\n— разобраться в экологической документации." },
+  "helpPlaceholder": { en: "I can help you:\n— understand environmental reporting;\n— plan your first environmental project;\n— choose a career path in sustainability.", ru: "Помогу разобраться в экологической отчётности.\nПомогу спланировать первый экологический проект.\nПомогу выбрать карьерный путь в сфере устойчивого развития." },
   "companyPlaceholder": { en: "Environmental consulting company", ru: "Экологическая консалтинговая компания" },
   "jobPlaceholder": { en: "Environmental engineer", ru: "Инженер-эколог" },
   "calendarLabel": { en: "Meeting booking link (optional)", ru: "Ссылка для записи на встречу (необязательно)" },
@@ -42,7 +45,7 @@ export const messages = {
   chooseOne: { en: "Please choose one", ru: "Выберите вариант" },
   imageTypeError: { en: "Please choose a JPEG, PNG, or WebP image.", ru: "Выберите изображение в формате JPEG, PNG или WebP." },
   imageRequired: { en: "Please choose an image to upload.", ru: "Выберите изображение для загрузки." },
-  "profilePhoto": { en: "Mentor photo", ru: "Фото наставника" },
+  "profilePhoto": { en: "Mentor photo", ru: "Фото ментора" },
   photoHintPrefix: { en: "Upload your profile photo. JPEG, PNG, and WebP formats are supported. The maximum file size is", ru: "Загрузите фото профиля. Поддерживаются JPEG, PNG и WebP. Максимальный размер файла —" },
   "photoExperimental": { en: "If the upload fails, try again.", ru: "Если загрузка не удалась, попробуйте ещё раз." },
   currentProfile: { en: "Current profile", ru: "Текущее фото профиля" },
@@ -65,6 +68,7 @@ export const messages = {
   tagsValidation: { en: "Choose at least 1 and at most 5 tags.", ru: "Выберите от 1 до 5 тегов." },
   selectTags: { en: "Select tags...", ru: "Выберите теги..." },
   noOptions: { en: "No options available", ru: "Нет доступных вариантов" },
+  aboutPlaceholder: { en: "I am an environmental professional with experience in reporting and environmental projects. I have worked with teams on impact assessments and sustainability initiatives. I enjoy sharing practical knowledge and helping colleagues grow.", ru: "Работаю экологом: готовлю отчётность и участвую в экологических проектах. Занималась оценкой воздействия на окружающую среду и развитием устойчивых практик в компании. Люблю делиться практическим опытом и помогать коллегам расти в профессии." },
   "about": { en: "About me", ru: "О себе" },
   aboutHint: { en: "Two or three paragraphs work best: where you've worked, what interests you professionally, and what mentoring approach you follow", ru: "Лучше всего подойдут два-три абзаца: где вы работали, что вас интересует в профессии и какого подхода к менторству вы придерживаетесь" },
   "help": { en: "How I can help", ru: "Чем могу помочь" },

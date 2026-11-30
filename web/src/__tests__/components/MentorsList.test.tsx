@@ -138,50 +138,24 @@ describe('MentorsList', () => {
   })
 
   describe('photo states', () => {
-    it('renders the hero cut-out (multiply blend) when photoStyle is "hero"', () => {
+    const photoStyles = ['hero', 'frame', undefined] as const
+    it.each(photoStyles)('shows the whole photo as decorative for photoStyle %s', (photoStyle) => {
       render(
         <MentorsList
-          mentors={[{ ...baseMentor, photoStyle: 'hero' }]}
+          mentors={[{ ...baseMentor, photoStyle }]}
           hasMore={false}
           onClickMore={() => {}}
         />
       )
 
       const img = within(getCard(/John Doe/i)).getByRole('presentation')
-      expect(img).toHaveClass('mix-blend-multiply')
+      expect(img).toHaveStyle({ objectFit: 'contain' })
+      expect(img).toHaveAttribute('alt', '')
       // Images are keyed by the immutable mentor UUID, not the slug.
       expect(img).toHaveAttribute('src', 'https://storage.example.com/rec1-large.jpg')
     })
 
-    it('renders the arch-masked tile (fallback A) when photoStyle is absent', () => {
-      render(
-        <MentorsList
-          mentors={[{ ...baseMentor }]}
-          hasMore={false}
-          onClickMore={() => {}}
-        />
-      )
-
-      const img = within(getCard(/John Doe/i)).getByRole('presentation')
-      expect(img).toHaveClass('rounded-t-panel')
-      expect(img).not.toHaveClass('mix-blend-multiply')
-    })
-
-    it('renders the arch-masked tile when photoStyle is "frame"', () => {
-      render(
-        <MentorsList
-          mentors={[{ ...baseMentor, photoStyle: 'frame' }]}
-          hasMore={false}
-          onClickMore={() => {}}
-        />
-      )
-
-      expect(within(getCard(/John Doe/i)).getByRole('presentation')).toHaveClass('rounded-t-panel')
-    })
-
-    it('falls back to hash-colored initials (fallback B) when the photo fails to load', () => {
-      // The payload carries no photo URL — the card always attempts the
-      // slug-keyed image and swaps to initials on load error.
+    it('falls back to hash-colored initials when the photo fails to load', () => {
       render(<MentorsList mentors={[baseMentor]} hasMore={false} onClickMore={() => {}} />)
 
       const card = getCard(/John Doe/i)

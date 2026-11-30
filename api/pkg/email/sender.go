@@ -10,6 +10,7 @@ package email
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/mail"
 	"time"
@@ -113,13 +114,19 @@ func NewSenderWithClient(client SESClient, appEnv, devEmailOverride string) *Sen
 // Simple (Subject + Body.Html + Body.Text) instead of Template +
 // TemplateData; that is what gives each part the escaping it needs.
 func (s *Sender) BuildSendEmailInput(msg Message) (*sesv2.SendEmailInput, error) {
+	if msg.RequireExactRecipient && devEmailOverrideActive(s.devEmailOverride, s.appEnv) && s.devEmailOverride != msg.Recipient {
+		return nil, errors.New("DEV_EMAIL_OVERRIDE conflicts with required email recipient")
+	}
+
 	rendered, err := templates.Render(msg.TemplateName, msg.Props)
 	if err != nil {
 		return nil, err
 	}
 
-	// In non-production, DEV_EMAIL_OVERRIDE reroutes all emails to a dev inbox.
-	recipient := ResolveRecipient(msg.Recipient, s.devEmailOverride, s.appEnv)
+	recipient := msg.Recipient
+	if !msg.RequireExactRecipient {
+		recipient = ResolveRecipient(recipient, s.devEmailOverride, s.appEnv)
+	}
 
 	return &sesv2.SendEmailInput{
 		FromEmailAddress: aws.String((&mail.Address{Name: s.fromName, Address: s.fromEmail}).String()),

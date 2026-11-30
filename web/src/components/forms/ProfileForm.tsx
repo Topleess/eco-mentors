@@ -273,13 +273,13 @@ export default function ProfileForm({
                 <img
                   src={tempImagePreview}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-full object-cover"
+                  className="w-24 h-24 rounded-field object-contain"
                 />
               ) : (
                 <Image
                   src={`/api/mentor/profile/photo?v=${updatedAtToVersion(mentor.updatedAt) ?? 0}`}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-full object-cover"
+                  className="w-24 h-24 rounded-field object-contain"
                   width={40}
                   height={40}
                   unoptimized
@@ -296,7 +296,7 @@ export default function ProfileForm({
               <Image
                 src={imagePreview}
                 alt={t('preview')}
-                className="w-24 h-24 rounded-full object-cover"
+                className="w-24 h-24 rounded-field object-contain"
                 unoptimized
                 width={40}
                 height={40}
@@ -482,6 +482,8 @@ export default function ProfileForm({
             render={({ field }) => (
               <Wysiwyg
                 content={field.value}
+                placeholder={t('aboutPlaceholder')}
+                label={t('about')}
                 onUpdate={(editor) => field.onChange(editor.getHTML())}
               />
             )}
@@ -524,6 +526,8 @@ export default function ProfileForm({
             render={({ field }) => (
               <Wysiwyg
                 content={field.value}
+                placeholder={t('helpPlaceholder')}
+                label={t('help')}
                 onUpdate={(editor) => field.onChange(editor.getHTML())}
               />
             )}

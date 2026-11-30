@@ -1,8 +1,8 @@
-import { getServerSideProps } from '@/pages/donate'
-import type { GetServerSidePropsContext } from 'next'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 
-it('redirects the legacy donation page to project information', async () => {
-  await expect(getServerSideProps({} as GetServerSidePropsContext)).resolves.toEqual({
-    redirect: { destination: '/about', permanent: false },
-  })
+test('web manifest identifies the project and does not use the old logo', () => {
+  const manifest = JSON.parse(readFileSync(join(process.cwd(), 'public/site.webmanifest'), 'utf8'))
+  expect(manifest.name).toBe('eco-mentors')
+  expect(JSON.stringify(manifest.icons)).not.toContain('/brand/logo/')
 })

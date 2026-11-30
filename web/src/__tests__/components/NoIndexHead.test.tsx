@@ -24,7 +24,7 @@ describe('NoIndexHead', () => {
     render(<NoIndexHead title="Requests" />)
 
     expect(robots()).toBe('noindex,follow')
-    expect(title()).toBe('Requests | Менторы ЭкоКарьеры')
+    expect(title()).toBe('Requests | eco-mentors')
   })
 })
 
@@ -36,6 +36,6 @@ describe('AuthGateScreen', () => {
     render(<AuthGateScreen title="Requests" />)
 
     expect(robots()).toBe('noindex,follow')
-    expect(title()).toBe('Requests | Менторы ЭкоКарьеры')
+    expect(title()).toBe('Requests | eco-mentors')
   })
 })

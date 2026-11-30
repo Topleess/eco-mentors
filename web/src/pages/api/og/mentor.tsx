@@ -207,12 +207,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
       return
     }
 
-    const [photo, fonts, logo] = await Promise.all([
+    const [photo, fonts] = await Promise.all([
       fetchPhoto(mentor.mentorId, mentor.updatedAt),
       loadFonts(),
-      fs.readFile(path.join(process.cwd(), 'public/brand/logo/svg/logomark.svg')),
     ])
-    const logoData = `data:image/svg+xml;base64,${logo.toString('base64')}`
     const [base, deep] = MENTOR_PASTEL_GRAD_HEX[mentorPastelIndex(mentor.slug)]
     const initialsFill = MENTOR_INITIALS_HEX[mentorInitialsIndex(mentor.slug)]
 
@@ -248,16 +246,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
             backgroundImage: `linear-gradient(160deg, ${base} 0%, ${deep} 100%)`,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- satori requires plain image elements */}
-            <img src={logoData} width={52} height={66} alt="" />
-            <div style={{ display: 'flex', flexDirection: 'column', fontFamily: 'Inter', fontSize: 26, color: INK, lineHeight: 1.2 }}>
-              <span>Лаборатория</span>
-              <span>ЭкоКарьеры</span>
-            </div>
-            <div style={{ display: 'flex', fontFamily: 'Inter', fontSize: 22, color: INK_MUTE, marginLeft: 'auto' }}>
-              Менторы ЭкоКарьеры
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', fontFamily: 'Inter', fontSize: 30, color: INK }}>
+            eco-mentors
           </div>
 
           {/* Main row: text column + photo column (photo bottom-bleeds) */}

@@ -680,17 +680,14 @@ function MentorModerationEditContent(): JSX.Element {
             </div>
           )}
 
-          {/* Moderation actions: approve / return for edits / decline.
-              Hidden entirely on a deleted profile — the API refuses all of
-              them with a 409, so rendering buttons that can only fail would be
-              a worse answer than the banner above. */}
-          {!mentor.deletedAt && (
+          {/* Drafts remain actionable for admins; completed decisions are hidden. */}
+          {!mentor.deletedAt && (mentor.status === 'pending' || mentor.status === 'draft') && (
             <div className="flex flex-wrap items-center gap-2.5">
               <button type="button" onClick={onApprove} className="button">
                 {t('approve')}
               </button>
 
-              {mentor.status === 'pending' && (
+              {mentor.status === 'pending' && !mentor.activatedAt && (
                 <button
                   type="button"
                   onClick={() => {

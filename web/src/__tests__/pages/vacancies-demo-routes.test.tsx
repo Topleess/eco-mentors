@@ -18,9 +18,11 @@ it('fetches published records on every request and turns changed visibility into
   mockRequest.mockRejectedValueOnce(new HttpError(404, 'Not Found', ''))
   expect(await getServerSideProps({ params: { slug: vacancy.slug }, res })).toEqual({ notFound: true })
   expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
-  mockRequest.mockResolvedValueOnce({ vacancies: [vacancy] })
-  expect(await listProps({ res })).toEqual({ props: { vacancies: [vacancy] } })
-  expect(mockRequest).toHaveBeenLastCalledWith('GET', '/api/v1/vacancies')
+  const industries = [{ id: vacancy.industryId, name: vacancy.industry }]
+  mockRequest.mockResolvedValueOnce({ vacancies: [vacancy] }).mockResolvedValueOnce({ industries })
+  expect(await listProps({ res })).toEqual({ props: { vacancies: [vacancy], industries } })
+  expect(mockRequest).toHaveBeenCalledWith('GET', '/api/v1/vacancies')
+  expect(mockRequest).toHaveBeenCalledWith('GET', '/api/v1/vacancies/dictionaries')
 })
 it('propagates failures without substituting fixture jobs', async () => {
   mockRequest.mockRejectedValue(new Error('upstream unavailable'))
@@ -39,7 +41,7 @@ it('shows complete detail, back link, unavailable applications and noindex metad
 })
 it('renders English public UI and only labels synthetic records as fictional', () => {
   const vacancy = { ...vacancyProvider.listPublished()[0], provenance: 'manual' as const }
-  render(<I18nProvider locale="en"><Index vacancies={[vacancy]} /></I18nProvider>)
+  render(<I18nProvider locale="en"><Index vacancies={[vacancy]} industries={[]} /></I18nProvider>)
   expect(screen.getByRole('heading', { name: 'Ecology vacancies' })).toBeInTheDocument()
   expect(screen.getByLabelText('Work format')).toBeInTheDocument()
   expect(screen.queryByText(/fictional/i)).not.toBeInTheDocument()

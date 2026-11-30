@@ -78,7 +78,7 @@ func TestSendBuildsSESParams(t *testing.T) {
 		t.Fatal("Content.Simple is nil")
 	}
 
-	if got := aws.ToString(simple.Subject.Data); got != "Вход в «Менторы ЭкоКарьеры»" {
+	if got := aws.ToString(simple.Subject.Data); got != "Вход в «eco-mentors»" {
 		t.Errorf("Subject = %q, want the mentor-login subject", got)
 	}
 	// The subjects and bodies contain non-ASCII characters, so every part
@@ -173,8 +173,10 @@ func TestSendRejectsMissingProps(t *testing.T) {
 		props   map[string]interface{}
 		missing string
 	}{
-		{"nil props", nil, "base_url"},
-		{"partial props", map[string]interface{}{"base_url": "https://client.example", "mentor_name": "Jane"}, "login_url"},
+		{"nil props", nil, "map has no entry for key"},
+		{"missing base_url", map[string]interface{}{"mentor_name": "Jane", "login_url": "https://client.example/login"}, "base_url"},
+		{"missing mentor_name", map[string]interface{}{"base_url": "https://client.example", "login_url": "https://client.example/login"}, "mentor_name"},
+		{"missing login_url", map[string]interface{}{"base_url": "https://client.example", "mentor_name": "Jane"}, "login_url"},
 	}
 
 	for _, tc := range cases {

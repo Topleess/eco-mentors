@@ -5,8 +5,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"strings"
 	"testing"
 
@@ -37,11 +35,7 @@ func (c completedTriggerClient) Do(*http.Request) (*http.Response, error) {
 }
 
 func TestIsolatedRequestAcceptanceAndDeclineDelivery(t *testing.T) {
-	u, err := url.Parse(os.Getenv("OPENMENTOR_TEST_DATABASE_URL"))
-	if err != nil || u.Host != "127.0.0.1:5546" || u.Path != "/openmentor_research_test" {
-		t.Skip("requires dedicated isolated database on 127.0.0.1:5546")
-	}
-	repo := testRepository(t)
+	repo := deliveryTestRepository(t)
 	mentor := insertMentor(t, repo, "flow-"+uuid.NewString(), mentorStatusActive)
 	accepted := insertClientRequest(t, repo, mentor)
 	declined := insertClientRequest(t, repo, mentor)
@@ -51,7 +45,7 @@ func TestIsolatedRequestAcceptanceAndDeclineDelivery(t *testing.T) {
 	cfg.EventTriggers.RequestAcceptedTriggerURL = "http://trigger.invalid/?requestId="
 	svc := services.NewMentorRequestsService(repository.NewClientRequestRepository(repo.pool), cfg, completedTriggerClient{done}, nil)
 	ctx := context.Background()
-	_, err = svc.AcceptRequest(ctx, mentor, accepted, "  mentor-private@example.test  ")
+	_, err := svc.AcceptRequest(ctx, mentor, accepted, "  mentor-private@example.test  ")
 	require.NoError(t, err)
 	<-done // Wait until the detached trigger has finished logging.
 	_, err = svc.AcceptRequest(ctx, mentor, accepted, "other@example.test")

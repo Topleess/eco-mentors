@@ -64,16 +64,16 @@ func TestEcoCareerBranding(t *testing.T) {
 					t.Errorf("%s is not Russian", part)
 				}
 			}
-			if !strings.Contains(got.HTML, `src="https://client.example/brand/logo/svg/logo-horizontal.svg"`) {
-				t.Error("logo must use configured platform URL")
-			}
-			if !strings.Contains(got.HTML, `alt="Лаборатория ЭкоКарьеры"`) {
-				t.Error("client logo accessible name missing")
-			}
 			for part, body := range map[string]string{"html": got.HTML, "text": got.Text} {
-				if !strings.Contains(body, "Менторы ЭкоКарьеры") {
-					t.Errorf("%s service name missing", part)
+				if !strings.Contains(body, "eco-mentors") {
+					t.Errorf("%s eco-mentors service name missing", part)
 				}
+				if strings.Contains(body, "Менторы ЭкоКарьеры") || strings.Contains(body, "Лаборатория ЭкоКарьеры") || strings.Contains(body, "/brand/logo/") {
+					t.Errorf("%s retains old branding", part)
+				}
+			}
+			if !strings.Contains(got.HTML, `href="https://client.example"`) {
+				t.Error("configured site link missing")
 			}
 		})
 	}

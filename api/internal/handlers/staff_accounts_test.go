@@ -15,12 +15,18 @@ import (
 
 type staffFake struct{ created int }
 
-func (f *staffFake) List(context.Context) ([]staffAccount, error) { return []staffAccount{}, nil }
+func (f *staffFake) List(context.Context, string, int) ([]staffAccount, error) {
+	return []staffAccount{}, nil
+}
 func (f *staffFake) Create(_ context.Context, actor string, version int, a staffAccount) error {
 	f.created++
 	return nil
 }
 func (f *staffFake) Update(context.Context, string, int, string, string, bool) error { return nil }
+func (f *staffFake) Rename(context.Context, string, int, string, string) error {
+	return nil
+}
+func (f *staffFake) Delete(context.Context, string, int, string) error { return nil }
 func TestStaffAccountsAccessAndValidation(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	tm := jwt.NewTokenManager("test-secret", "test", 1)

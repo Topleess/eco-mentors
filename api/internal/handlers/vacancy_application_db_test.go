@@ -26,6 +26,8 @@ func TestVacancyApplicationPrivateContactPersistence(t *testing.T) {
 	var industry, city string
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO vacancy_industries(slug,name) VALUES ($1,'Test') RETURNING id`, slug).Scan(&industry))
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM vacancy_industries WHERE id=$1`, industry) })
+	_, err := pool.Exec(ctx, `INSERT INTO vacancy_industry_choices(industry_id) VALUES ($1)`, industry)
+	require.NoError(t, err)
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO vacancy_cities(slug,name) VALUES ($1,'Test') RETURNING id`, slug).Scan(&city))
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM vacancy_cities WHERE id=$1`, city) })
 	r := gin.New()

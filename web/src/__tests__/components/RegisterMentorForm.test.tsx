@@ -1,17 +1,21 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import RegisterMentorForm from '@/components/forms/RegisterMentorForm'
 
 // Mock Turnstile component (forwardRef so the widget's reset() is callable)
 const mockTurnstileReset = jest.fn()
+let mockExpire: () => void
+let mockSuccess: (token: string) => void
 jest.mock('@marsidev/react-turnstile', () => {
   const react = jest.requireActual('react')
   return {
     __esModule: true,
     Turnstile: react.forwardRef(function MockTurnstile(
-      { onSuccess }: { onSuccess?: (token: string) => void },
+      { onSuccess, onExpire }: { onSuccess: (token: string) => void; onExpire: () => void },
       ref: React.Ref<{ reset: () => void }>
     ) {
+      mockExpire = onExpire
+      mockSuccess = onSuccess
       react.useImperativeHandle(ref, () => ({ reset: mockTurnstileReset }))
       return (
         <button
@@ -67,13 +71,16 @@ jest.mock('@/components/forms/Wysiwyg', () => ({
   default: function MockWysiwyg({
     content,
     onUpdate,
+    placeholder,
   }: {
     content: string
+    placeholder?: string
     onUpdate: (editor: { getHTML: () => string }) => void
   }) {
     return (
       <textarea
         value={content}
+        placeholder={placeholder}
         onChange={(e) => onUpdate({ getHTML: () => e.target.value })}
         data-testid="wysiwyg"
       />
@@ -86,6 +93,18 @@ describe('RegisterMentorForm', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  it('makes help tooltip triggers keyboard focusable', () => {
+    render(<RegisterMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+    const triggers = document.querySelectorAll('[data-tooltip-id]')
+    expect(triggers.length).toBeGreaterThan(0)
+    triggers.forEach((trigger) => expect(trigger).toHaveAttribute('tabindex', '0'))
+  })
+
+  it('shows the email label without the private-use parenthetical', () => {
+    render(<RegisterMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+    expect(screen.getByLabelText(/^Email address\s*\*?$/i)).toBeInTheDocument()
   })
 
   it('submits a completed registration with the server-required Free price', async () => {
@@ -102,6 +121,7 @@ describe('RegisterMentorForm', () => {
     await user.type(editors[1], 'How I help')
     await user.type(screen.getByLabelText(/Competencies and tools/i), 'Ecology')
     await user.upload(screen.getByLabelText(/Mentor photo/i), new File(['photo'], 'photo.png', { type: 'image/png' }))
+    expect(await screen.findByAltText(/preview/i)).toHaveClass('object-contain')
     await user.click(screen.getByTestId('turnstile'))
     await user.click(screen.getByRole('button', { name: /Create my profile/i }))
     expect(mockOnSubmit).not.toHaveBeenCalled()
@@ -110,7 +130,81 @@ describe('RegisterMentorForm', () => {
     expect(mockOnSubmit).not.toHaveBeenCalled()
     await user.click(screen.getByRole('checkbox', { name: /publish my profile/i }))
     await user.click(screen.getByRole('button', { name: /Create my profile/i }))
-    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledWith(expect.objectContaining({ price: 'Free', captchaToken: 'mock-turnstile-token', privacyConsent: true, publishConsent: true })))
+    const dialog = await screen.findByRole('dialog', { name: /confirm your email/i })
+    expect(dialog).toHaveTextContent('jane@example.com')
+    const cancel = within(dialog).getByRole('button', { name: /cancel/i })
+    const confirm = within(dialog).getByRole('button', { name: /confirm and send/i })
+    expect(cancel).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(confirm).toHaveFocus()
+    await user.tab()
+    expect(cancel).toHaveFocus()
+    expect(mockOnSubmit).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: /cancel/i }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Create my profile/i })).toHaveFocus())
+    expect(mockOnSubmit).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: /Create my profile/i }))
+    const secondDialog = await screen.findByRole('dialog')
+    act(() => mockExpire())
+    expect(within(secondDialog).getByRole('button', { name: /confirm and send/i })).toBeDisabled()
+    expect(within(secondDialog).getByRole('status')).toHaveTextContent(/cancel.*verification/i)
+    expect(within(secondDialog).getByRole('button', { name: /cancel/i })).toHaveFocus()
+    expect(within(secondDialog).getByText('jane@example.com')).toHaveClass('ph-no-capture')
+    await user.click(within(secondDialog).getByRole('button', { name: /confirm and send/i }))
+    expect(mockOnSubmit).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /Email address/i })).toHaveFocus())
+    act(() => mockSuccess('fresh-token'))
+    await user.click(screen.getByRole('button', { name: /Create my profile/i }))
+    const thirdDialog = await screen.findByRole('dialog')
+    await user.click(within(thirdDialog).getByRole('button', { name: /confirm and send/i }))
+    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledWith(expect.objectContaining({ price: 'Free', captchaToken: 'fresh-token', privacyConsent: true, publishConsent: true })))
+  })
+
+  it.each(['taken', 'reserved'] as const)('blocks confirmation and offers recovery when a late username check returns %s', async (reason) => {
+    let resolveCheck!: (response: Response) => void
+    const originalFetch = global.fetch
+    global.fetch = jest.fn(() => new Promise<Response>((resolve) => { resolveCheck = resolve })) as jest.Mock
+    try {
+      const user = userEvent.setup()
+      render(<RegisterMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+      await user.type(screen.getByLabelText(/First and last name/i), 'Jane Doe')
+      await user.type(screen.getByRole('textbox', { name: /Email address/i }), 'jane@example.com')
+      await user.type(screen.getByLabelText(/Job title/i), 'Engineer')
+      await user.type(screen.getByLabelText(/Organization/i), 'Acme')
+      await user.selectOptions(screen.getByLabelText(/Experience/i), '10+')
+      await user.click(screen.getByRole('button', { name: /Biodiversity and rare species/i }))
+      const editors = screen.getAllByTestId('wysiwyg')
+      await user.type(editors[0], 'About me')
+      await user.type(editors[1], 'How I help')
+      await user.type(screen.getByLabelText(/Competencies and tools/i), 'Ecology')
+      await user.upload(screen.getByLabelText(/Mentor photo/i), new File(['photo'], 'photo.png', { type: 'image/png' }))
+      await user.click(screen.getByRole('checkbox', { name: /privacy policy/i }))
+      await user.click(screen.getByRole('checkbox', { name: /publish my profile/i }))
+      await user.click(screen.getByTestId('turnstile'))
+      await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+      await user.click(screen.getByRole('button', { name: /Create my profile/i }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByRole('button', { name: /confirm and send/i })).toBeDisabled()
+      await act(async () => resolveCheck({ ok: true, json: async () => ({ available: false, username: 'jane-doe', reason }) } as Response))
+      expect(within(dialog).getByRole('button', { name: /confirm and send/i })).toBeDisabled()
+      expect(within(dialog).getByRole('status')).toHaveTextContent(reason === 'taken' ? /taken/i : /reserved/i)
+      expect(mockOnSubmit).not.toHaveBeenCalled()
+      await user.click(within(dialog).getByRole('button', { name: /cancel/i }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      const username = screen.getByLabelText(/profile link/i)
+      await user.clear(username)
+      await user.type(username, 'jane-new')
+      await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('jane-new'), expect.anything()))
+      await act(async () => resolveCheck({ ok: true, json: async () => ({ available: true, username: 'jane-new' }) } as Response))
+      await user.click(screen.getByRole('button', { name: /Create my profile/i }))
+      const recoveredDialog = await screen.findByRole('dialog')
+      await user.click(within(recoveredDialog).getByRole('button', { name: /confirm and send/i }))
+      expect(mockOnSubmit).toHaveBeenCalledWith(expect.objectContaining({ username: 'jane-new' }))
+    } finally {
+      global.fetch = originalFetch
+    }
   })
 
   it('tracks the section currently in view rather than the first incomplete section', () => {
@@ -122,6 +216,13 @@ describe('RegisterMentorForm', () => {
     fireEvent.scroll(window)
     expect(screen.getByRole('link', { name: /Your expertise/i })).toHaveAttribute('aria-current', 'location')
     expect(screen.getByRole('link', { name: /Contact details/i })).not.toHaveAttribute('aria-current')
+  })
+
+  it('offers examples in both rich text fields', () => {
+    render(<RegisterMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+    const editors = screen.getAllByTestId('wysiwyg')
+    expect(editors[0]).toHaveAttribute('placeholder', expect.stringContaining('experience'))
+    expect(editors[1]).toHaveAttribute('placeholder', expect.stringContaining('help'))
   })
 
   it('renders all required form fields', () => {

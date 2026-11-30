@@ -29,6 +29,10 @@ func vacancyApply(c *gin.Context, pool *pgxpool.Pool, verifier vacancyCaptcha) {
 		c.JSON(400, gin.H{"error": "Captcha verification failed"})
 		return
 	}
+	if strings.TrimSpace(a.IndustryID) == "" {
+		c.JSON(400, gin.H{"error": "Select an existing industry"})
+		return
+	}
 	var id [16]byte
 	if _, err := rand.Read(id[:]); err != nil {
 		c.JSON(500, gin.H{"error": "Internal server error"})

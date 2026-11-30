@@ -24,7 +24,7 @@ function AdminVacanciesContent(): JSX.Element {
   const filtered = (rows ?? []).filter(row => (!status || row.status === status) && `${row.title} ${row.company} ${row.location}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   return <>
     <div className="mb-5 flex flex-wrap gap-3"><Link className="button min-h-11" href="/admin/vacancies/new">{e('new')}</Link></div>
-    <p className="mb-6 text-sm text-ink-mute">{e('seedNote')}</p>
+
     {error && <div role="alert"><p>{e('loadError')}</p><button className="button-secondary" onClick={() => setAttempt(current => current + 1)}>{e('retry')}</button></div>}
     {!rows && !error && <p role="status">{e('loading')}</p>}
     <div className="mb-4 grid items-end gap-4 rounded-panel border border-line bg-white p-4 sm:grid-cols-[2fr_1fr]">
@@ -37,7 +37,7 @@ function AdminVacanciesContent(): JSX.Element {
       <table aria-label={t('adminTitle')} className="w-full min-w-[720px] border-collapse text-left text-sm">
         <thead className="bg-surface text-ink-mute"><tr><th scope="col" className="px-5 py-4 font-medium">{t('vacancy')}</th><th scope="col" className="px-4 py-4 font-medium">{t('industry')}</th><th scope="col" className="px-4 py-4 font-medium">{t('locationFormat')}</th><th scope="col" className="px-5 py-4 font-medium">{t('status')}</th></tr></thead>
         <tbody>{filtered.map(vacancy => <tr key={vacancy.id} className="border-t border-line align-top transition-colors hover:bg-surface">
-          <td className="px-5 py-3"><article><p className="my-0 text-xs text-ink-mute">{vacancy.company}</p><h2 className="my-0 font-name text-base normal-case tracking-normal"><Link className="inline-flex min-h-11 items-center text-brand-navy hover:text-brand-cobalt hover:underline" href={`/admin/vacancies/${vacancy.id}`}>{vacancy.title}</Link></h2>{vacancy.telegramSource && <p className="my-0 text-xs font-medium">Telegram — требуется проверка</p>}{vacancy.privateContact && <p className="my-0 text-xs font-medium">Заявка работодателя</p>}{vacancy.provenance === 'synthetic' && <p className="my-0 text-xs text-ink-mute">{e('sample')}</p>}{vacancy.status === 'published' && <Link className="inline-flex min-h-11 items-center text-xs text-brand-cobalt hover:underline" href={`/vacancies/${vacancy.slug}`}>{e('public')}</Link>}</article></td>
+          <td className="px-5 py-3"><article><p className="my-0 text-xs text-ink-mute">{vacancy.company}</p><h2 className="my-0 font-name text-base normal-case tracking-normal"><Link className="inline-flex min-h-11 items-center text-brand-navy hover:text-brand-cobalt hover:underline" href={`/admin/vacancies/${vacancy.id}`}>{vacancy.title}</Link></h2>{vacancy.telegramSource && <p className="my-0 text-xs font-medium">Telegram — требуется проверка</p>}{vacancy.privateContact && <p className="my-0 text-xs font-medium">Заявка работодателя</p>}{vacancy.status === 'published' && <Link className="inline-flex min-h-11 items-center text-xs text-brand-cobalt hover:underline" href={`/vacancies/${vacancy.slug}`}>{e('public')}</Link>}</article></td>
           <td className="px-4 py-5 text-ink-soft">{vacancy.industry}</td>
           <td className="px-4 py-5 text-ink-soft">{vacancy.location}<span className="mt-1 block text-xs text-ink-mute">{vacancy.workFormat ? t(vacancy.workFormat) : '—'}</span></td>
           <td className="px-5 py-5"><span className={vacancy.status === 'published' ? 'font-medium text-mint-ink' : 'text-ink-mute'}>{t(vacancy.status)}</span></td>

@@ -163,6 +163,9 @@ attachments. Record old config, mounted binary, image IDs and migration version
 privately before changing anything. Retain image archives/digests and previous
 secret references; Git alone cannot recover private state.
 
+Before a scoped upgrade with `000032` or `000033` pending, follow the
+[vacancy dictionary permission check](database-identities.md#prepare-a-scoped-upgrade-across-000032-and-000033).
+
 For compatible additive migrations, restore the preceding immutable app images
 and matching public build config, recreate app services, then recheck health and
 critical flows. For contract migrations or incompatible data changes, stop and

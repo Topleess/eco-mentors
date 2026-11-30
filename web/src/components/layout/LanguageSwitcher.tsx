@@ -33,7 +33,7 @@ export default function LanguageSwitcher(): JSX.Element | null {
         value={locale}
         disabled={pending}
         onChange={(event) => void changeLanguage(event.target.value as Locale)}
-        className="rounded-field border border-line bg-white py-2 pl-2 pr-7 text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand-cobalt"
+        className="native-select min-h-11 rounded-field border border-line bg-white py-2 pl-2 text-sm font-semibold text-ink"
       >
         <option value="ru" lang="ru">RU</option>
         <option value="en" lang="en">EN</option>

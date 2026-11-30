@@ -6,15 +6,10 @@ import classNames from 'classnames'
 import Link from 'next/link'
 import BrandLogo from '@/components/brand/BrandLogo'
 
-/** Two-line identity; font is inherited from the shared Inter stack. */
-export function Wordmark({ compact = false }: { compact?: boolean }): JSX.Element {
-  return <span className={classNames('font-sans font-normal leading-[1.18] tracking-[-0.025em]', compact ? 'text-[15px]' : 'text-[18px]')}><span className="block">Лаборатория</span><span className="block">ЭкоКарьеры</span></span>
-}
-
 interface NavHeaderProps {
   className?: string
   /**
-   * Contextual left-pointing link shown instead of the default nav items
+   * Contextual left-pointing link shown alongside the default nav items
    * (e.g. "← Back to mentors" on the mentor profile page).
    */
   backLink?: { href: string; label: string }
@@ -22,9 +17,10 @@ interface NavHeaderProps {
 
 export default function NavHeader({ className, backLink }: NavHeaderProps): JSX.Element {
   const [open, setOpen] = useState(false)
-  const { t } = useTranslation(messages)
+  const { t, locale } = useTranslation(messages)
   const links = [
     { href: '/about', label: t('about') },
+    { href: '/donate', label: locale === 'en' ? 'Support the project' : 'Поддержать проект' },
     { href: '/vacancies', label: t('vacancies') },
     { href: '/research', label: t('research') },
     { href: '/mentor/login', label: t('login') },
@@ -34,15 +30,14 @@ export default function NavHeader({ className, backLink }: NavHeaderProps): JSX.
   return (
     <header className={classNames('sticky top-0 z-40 border-b border-line bg-white', className)}>
       <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-8 sm:py-5 lg:px-16">
-        <Link href="/" aria-label="Лаборатория ЭкоКарьеры" className="mr-auto shrink-0">
+        <Link href="/" aria-label="eco-mentors" className="mr-auto shrink-0">
           <BrandLogo />
         </Link>
 
         {/* Desktop and mobile use the same ordered destinations. */}
         <nav className="hidden items-center gap-5 xl:flex">
-          {backLink ? (
-            <Link href={backLink.href} className="text-sm font-semibold text-brand-cobalt">← {backLink.label}</Link>
-          ) : links.slice(0, -1).map(link => (
+          {backLink && <Link href={backLink.href} className="text-sm font-semibold text-brand-cobalt">← {backLink.label}</Link>}
+          {links.slice(0, -1).map(link => (
             <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-ink hover:text-brand-cobalt">{link.label}</Link>
           ))}
           <Link href="/bementor" className="button whitespace-nowrap">{t('becomeMentor')}</Link>
