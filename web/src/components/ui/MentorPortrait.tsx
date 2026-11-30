@@ -29,6 +29,7 @@ interface MentorPortraitProps {
   className?: string
   /** Insets for a panel with its own overlaid controls. */
   photoInsetClassName?: string
+  imageFit?: 'contain' | 'cover'
   /** Size of the photo box inside the pastel block ('hero' treatment). */
   heroBoxClassName?: string
   /** Size of the photo box inside the pastel block ('frame' treatment). */
@@ -44,6 +45,7 @@ export default function MentorPortrait({
   priority = false,
   className,
   photoInsetClassName = 'inset-2',
+  imageFit = 'contain',
   heroBoxClassName,
   frameBoxClassName,
   initialsClassName = 'h-[84px] w-[84px] text-3xl',
@@ -94,7 +96,7 @@ export default function MentorPortrait({
             priority={priority}
             unoptimized
             onError={() => setPhotoFailed(true)}
-            style={{ objectFit: 'contain' }}
+            style={{ objectFit: imageFit }}
           />
         </div>
       )}

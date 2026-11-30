@@ -252,7 +252,8 @@ export default function Mentor({
             sizes="100vw"
             priority
             className="h-[270px]"
-            photoInsetClassName="inset-x-2 bottom-2 top-11"
+            photoInsetClassName="inset-0"
+            imageFit="cover"
           />
           <span className="meta-mono absolute left-3.5 top-3.5 rounded-md bg-white/90 px-2 py-1 text-[10px] tracking-[0.05em] text-brand-navy">
             {metaLead}
@@ -272,6 +273,8 @@ export default function Mentor({
                 sizes="320px"
                 priority
                 className="h-[310px]"
+                photoInsetClassName="inset-0"
+                imageFit="cover"
               />
               <div className="flex items-center justify-between border-t border-line bg-white px-[18px] py-3.5">
                 <span className="meta-mono text-ink-mute">{metaLead}</span>
