@@ -65,7 +65,7 @@ services:
   # v3.7: negotiates the Docker API version, required for Docker Engine >= 29
   # (v2.10 pins API 1.24 and cannot connect).
   traefik:
-    image: traefik:v3.7
+    image: traefik:v3.8
     container_name: traefik
     restart: always
     mem_limit: 256m
