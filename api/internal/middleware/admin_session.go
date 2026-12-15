@@ -94,13 +94,14 @@ func AdminSessionMiddleware(
 		}
 
 		session := &models.AdminSession{
-			ModeratorID:    claims.MentorUUID,
-			SessionVersion: claims.SessionVersion,
-			Email:          claims.Email,
-			Name:           claims.Name,
-			Role:           role,
-			ExpiresAt:      claims.ExpiresAt.Unix(),
-			IssuedAt:       claims.IssuedAt.Unix(),
+			ModeratorID:     claims.MentorUUID,
+			SessionVersion:  claims.SessionVersion,
+			MailboxVerified: claims.StaffMailboxVerified,
+			Email:           claims.Email,
+			Name:            claims.Name,
+			Role:            role,
+			ExpiresAt:       claims.ExpiresAt.Unix(),
+			IssuedAt:        claims.IssuedAt.Unix(),
 		}
 
 		c.Set(AdminSessionContextKey, session)

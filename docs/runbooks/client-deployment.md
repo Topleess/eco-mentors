@@ -165,6 +165,10 @@ secret references; Git alone cannot recover private state.
 
 Before a scoped upgrade with `000032` or `000033` pending, follow the
 [vacancy dictionary permission check](database-identities.md#prepare-a-scoped-upgrade-across-000032-and-000033).
+If `000034` is pending, also follow the
+[staff email change permission check](database-identities.md#prepare-a-scoped-upgrade-through-000034):
+its foreign keys require `REFERENCES (id)` on `public.moderators`. Record any
+pre-existing grants and revoke only the temporary grants actually added.
 
 For compatible additive migrations, restore the preceding immutable app images
 and matching public build config, recreate app services, then recheck health and

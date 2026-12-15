@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ResearchEditor } from '@/features/research/ResearchEditor'
 import { sample } from '@/features/research/testing-fixture'
 it('retains edits after failed save and supports section operations without exposing slug', async () => {
@@ -76,6 +77,17 @@ it('locks editable content and section actions during a pending save', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(save).toHaveBeenCalled())
   expect(screen.getByLabelText('Title')).toBeDisabled()
-  expect(screen.getByRole('combobox', { name: 'Status' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Status' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Add section' })).toBeDisabled()
+})
+
+
+it('saves the selected publication status', async () => {
+  const user = userEvent.setup()
+  const save = jest.fn().mockResolvedValue(sample)
+  render(<ResearchEditor research={sample} onSave={save} />)
+  await user.click(screen.getByRole('button', { name: 'Status' }))
+  await user.click(screen.getByRole('option', { name: 'Archived' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ status: 'archived' })))
 })

@@ -16,6 +16,7 @@ import {
   moderationStatusBadgeClass,
 } from '@/components/admin-moderation'
 import Wysiwyg from '@/components/forms/Wysiwyg'
+import { FormSelect } from '@/components/forms/FormSelect'
 import filters from '@/config/filters'
 import { MAX_IMAGE_FILE_BYTES, MAX_IMAGE_FILE_LABEL } from '@/config/uploads'
 import type {
@@ -895,21 +896,14 @@ function MentorModerationEditContent(): JSX.Element {
             )}
             <div>
               <label className={labelClass}>{t('experience')}</label>
-              <select
+              <FormSelect label={t('experience')} placeholder={t('selectExperience')}
                 value={formData.experience}
-                onChange={(e) => handleInputChange('experience', e.target.value)}
-                className="field"
-              >
-                <option value="">{t('selectExperience')}</option>
-                {Object.keys(filters.experience).map((item) => (
-                  <option
-                    key={filters.experience[item as keyof typeof filters.experience]}
-                    value={filters.experience[item as keyof typeof filters.experience]}
-                  >
-                    {translateLabel(locale, item)}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => handleInputChange('experience', value)}
+                options={[
+                  ...(mentor?.experience && !Object.values(filters.experience).some((value) => value === mentor.experience)
+                    ? [{ value: mentor.experience, label: mentor.experience }] : []),
+                  ...Object.entries(filters.experience).map(([label, value]) => ({ value, label: translateLabel(locale, label) })),
+                ]} />
             </div>
             <div>
               <PriceField
@@ -957,7 +951,7 @@ function MentorModerationEditContent(): JSX.Element {
                         type="checkbox"
                         checked={selected}
                         onChange={() => toggleTag(tag)}
-                        className="h-4 w-4 rounded border-line text-brand-cobalt focus:ring-brand-cobalt"
+                        className="field-check"
                       />
                       <span>{translateLabel(locale, tag)}</span>
                     </label>
@@ -1013,7 +1007,7 @@ function MentorModerationEditContent(): JSX.Element {
                     aria-label={t('picture')}
                     accept="image/jpeg,image/jpg,image/png,image/webp"
                     onChange={handleImageSelect}
-                    className="block w-full text-sm text-ink-soft file:mr-4 file:rounded-field file:border-0 file:bg-brand-cobalt/10 file:px-4 file:py-2 file:text-sm file:font-medium file:text-brand-cobalt hover:file:bg-brand-cobalt/20"
+                    className="field-file"
                   />
                   {pictureState === 'success' && (
                     <p className="my-0 mt-2 text-sm font-medium text-mint-ink">

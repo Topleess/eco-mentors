@@ -40,6 +40,10 @@ function expectClean(rendered: string): void {
 }
 
 describe('redact', () => {
+  it('removes staff email codes even in unnamed values', () => {
+    const code = `sec_${'a9'.repeat(32)}`
+    expect(redactValue({ value: `message: ${code}` })).toEqual({ value: `message: ${REDACTED_VALUE}` })
+  })
   it('recognizes every spelling of a capability-bearing key', () => {
     for (const key of Object.keys(spellings(REVIEW_CAPABILITY))) {
       expect(isSensitiveKey(key)).toBe(true)

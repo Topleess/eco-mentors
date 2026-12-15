@@ -166,7 +166,7 @@ func (p *TelegramPoller) vacancyFieldReply(ctx context.Context, m *telegramPriva
 	if !ok || !p.isReviewer(m.From.ID, m.Chat) {
 		return false, nil
 	}
-	if strings.TrimSpace(m.Text) == "/cancel" {
+	if strings.TrimSpace(m.Text) == telegramCancelCommand {
 		delete(p.vacancyEdits, m.From.ID)
 		return true, p.draftEditorCard(ctx, m.Chat.ID, e.card, e.id, "Правка отменена.")
 	}

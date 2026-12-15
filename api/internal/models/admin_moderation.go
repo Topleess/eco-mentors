@@ -25,13 +25,14 @@ type Moderator struct {
 
 // AdminSession represents an authenticated moderator/admin web session.
 type AdminSession struct {
-	ModeratorID    string        `json:"moderatorId"`
-	SessionVersion int           `json:"-"`
-	Email          string        `json:"email"`
-	Name           string        `json:"name"`
-	Role           ModeratorRole `json:"role"`
-	ExpiresAt      int64         `json:"exp"`
-	IssuedAt       int64         `json:"iat"`
+	ModeratorID     string        `json:"moderatorId"`
+	SessionVersion  int           `json:"-"`
+	MailboxVerified bool          `json:"-"`
+	Email           string        `json:"email"`
+	Name            string        `json:"name"`
+	Role            ModeratorRole `json:"role"`
+	ExpiresAt       int64         `json:"exp"`
+	IssuedAt        int64         `json:"iat"`
 }
 
 type AdminRequestLoginRequest struct {

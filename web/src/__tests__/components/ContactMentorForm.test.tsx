@@ -125,17 +125,13 @@ describe('ContactMentorForm', () => {
     expect(mockOnSubmit).not.toHaveBeenCalled()
   })
 
-  it('renders experience level dropdown with options', () => {
+  it('renders the English experience options without C-level', async () => {
+    const user = userEvent.setup()
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
-
-    const select = screen.getByLabelText(/How would you rate your level/i)
-    expect(select).toBeInTheDocument()
-
-    // Check some options exist
-    expect(screen.getByRole('option', { name: 'Junior' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Middle' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Senior' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'C-level' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /How would you rate your level/i }))
+    expect(await screen.findAllByRole('option')).toHaveLength(6)
+    expect(screen.getByRole('option', { name: 'Junior specialist / Student' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'C-level' })).not.toBeInTheDocument()
   })
 
   it('renders the turnstile captcha component', () => {
@@ -144,19 +140,26 @@ describe('ContactMentorForm', () => {
     expect(screen.getByTestId('turnstile')).toBeInTheDocument()
   })
 
-  it('allows selecting experience level', async () => {
+  it('supports keyboard selection and can return to an unspecified level', async () => {
     const user = userEvent.setup()
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
 
-    const select = screen.getByLabelText(/How would you rate your level/i)
-    await user.selectOptions(select, 'Senior')
-
-    expect(select).toHaveValue('Senior')
+    const trigger = screen.getByRole('button', { name: /How would you rate your level/i })
+    act(() => trigger.focus())
+    await user.keyboard('{ArrowDown}')
+    await screen.findByRole('listbox')
+    await user.keyboard('{End}{Enter}')
+    expect(trigger).toHaveTextContent('Head of a division')
+    await user.click(trigger)
+    await user.click(await screen.findByRole('option', { name: 'Not specified' }))
+    expect(trigger).toHaveTextContent('Select your level')
   })
 
   it('submits form with valid data', async () => {
     const user = userEvent.setup()
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+    await user.click(screen.getByRole('button', { name: /How would you rate your level/i }))
+    await user.click(await screen.findByRole('option', { name: 'Lead specialist' }))
 
     // Fill all required fields
     await user.type(screen.getByLabelText(/Email address/i), 'test@example.com')
@@ -188,6 +191,7 @@ describe('ContactMentorForm', () => {
         email: 'test@example.com',
         name: 'John Doe',
         intro: 'I need help with my career development in tech industry.',
+        experience: 'Senior',
         contact: '@johndoe',
         captchaToken: 'mock-turnstile-token',
       }),

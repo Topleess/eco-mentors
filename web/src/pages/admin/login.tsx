@@ -24,6 +24,7 @@ function LoginForm(): JSX.Element {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const { expired, callback_error } = router.query
+  const staffReauth = router.query.reauth === 'staff-email'
 
   const {
     register,
@@ -32,10 +33,10 @@ function LoginForm(): JSX.Element {
   } = useForm<LoginFormData>()
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
+    if (router.isReady && !authLoading && isAuthenticated && !staffReauth) {
       router.replace('/admin/mentors/pending')
     }
-  }, [authLoading, isAuthenticated, router])
+  }, [authLoading, isAuthenticated, router, staffReauth])
 
   useEffect(() => {
     analytics.event(analytics.events.ADMIN_AUTH_LOGIN_REQUESTED, {
@@ -94,6 +95,7 @@ function LoginForm(): JSX.Element {
           <p className="my-0 mb-5 mt-2 text-sm leading-normal text-ink-soft">
             {t('loginHint')}
           </p>
+          {staffReauth && <p>{locale === 'ru' ? 'Откройте новую ссылку на текущей почте и вернитесь к смене адреса. Выходить из аккаунта не нужно.' : 'Open the fresh link sent to your current email, then return to the email change. Do not sign out first.'}</p>}
 
           {expired === 'true' && (
             <div className="mb-5 rounded-field border border-line bg-surface p-3.5">

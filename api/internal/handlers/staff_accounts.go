@@ -393,7 +393,7 @@ func registerStaffRoutes(r *gin.Engine, store staffStore, tm *jwt.TokenManager, 
 			return
 		}
 		if input.Email != nil {
-			c.JSON(409, gin.H{"error": "Staff sign-in email cannot be changed here", "code": "email_change_disabled"})
+			c.JSON(409, gin.H{"error": "Use the verified staff email change flow", "code": "email_change_disabled"})
 			return
 		}
 		if input.Role != nil {

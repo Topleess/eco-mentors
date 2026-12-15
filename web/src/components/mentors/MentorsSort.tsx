@@ -59,17 +59,16 @@ export default function MentorsSort({ value, onChange }: MentorsSortProps): JSX.
         {t('sort')}: {t(value).toUpperCase()} ▾
       </Menu.Button>
 
-      <Menu.Items className="absolute right-0 z-20 mt-2 flex w-44 animate-dropdown-in flex-col gap-0.5 rounded-card border border-line bg-white p-2 shadow-dropdown focus:outline-none">
+      <Menu.Items className="field-menu absolute right-0 z-20 mt-1.5 flex w-44 flex-col focus:outline-none motion-safe:animate-dropdown-in">
         {SORT_OPTIONS.map((option) => (
           <Menu.Item key={option}>
             {({ active }) => (
               <button
                 type="button"
                 className={classNames(
-                  'rounded-[9px] px-3 py-[9px] text-left text-[13px]',
-                  value === option
-                    ? 'bg-brand-cobalt font-semibold text-white'
-                    : classNames('font-medium text-ink', active && 'bg-surface')
+                  'field-menu-option',
+                  value === option && 'field-menu-option-selected',
+                  active && 'field-menu-option-active'
                 )}
                 onClick={() => handleSelect(option)}
               >

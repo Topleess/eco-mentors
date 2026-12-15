@@ -71,11 +71,6 @@ DBTEST_D="$(to_decimal "$DBTEST")"
 STAFF="$(extract "$REPO_ROOT/api/internal/handlers/staff_accounts.go" \
     'pg_advisory_xact_lock\(([0-9]+)\)')"
 STAFF_D="$(to_decimal "$STAFF")"
-STAFF_TEST="$(extract "$REPO_ROOT/api/internal/handlers/staff_identity_db_test.go" \
-    'pg_advisory_xact_lock\(([0-9]+)\)')"
-if [ "$STAFF_D" != "$(to_decimal "$STAFF_TEST")" ]; then
-    fail "staff concurrency tests must take the same advisory lock as staff account writes"
-fi
 
 # Hashed one-bigint keys share the bigint lock space with staff and dbtest.
 # Text prefixes distinguish inputs, not hash outputs: hash collisions with one
@@ -89,6 +84,7 @@ assert_expression api/internal/handlers/telegram_import.go 'fmt.Sprintf("telegra
 assert_expression api/internal/handlers/telegram_poll.go '"telegram-poll:"+key'
 assert_expression api/internal/handlers/telegram_poll.go "pg_advisory_xact_lock(hashtextextended('telegram-vacancy-publication',0))"
 assert_expression api/internal/handlers/telegram_vacancy.go "pg_advisory_lock(hashtextextended('telegram-vacancy-publication',0))"
+assert_expression api/internal/handlers/staff_identity_db_test.go "pg_advisory_xact_lock($STAFF)"
 
 # --- The one pair that MUST match -----------------------------------------
 if [ "$GO_SLUG_D" != "$JS_SLUG_D" ]; then

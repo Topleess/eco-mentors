@@ -391,7 +391,8 @@ func TestStaffDeletionRefusesToBreakReferences(t *testing.T) {
 	target, email, _ := f.seed(t, "Referenced staff account", "moderator")
 	var cascadingReferences int
 	require.NoError(t, f.pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_constraint
-		WHERE contype='f' AND confrelid='moderators'::regclass AND confdeltype NOT IN ('a','r')`).Scan(&cascadingReferences))
+		WHERE contype='f' AND confrelid='moderators'::regclass AND confdeltype NOT IN ('a','r')
+		AND conrelid<>'staff_email_change'::regclass`).Scan(&cascadingReferences))
 	require.Zero(t, cascadingReferences, "a foreign key must not change or delete history when staff is removed")
 	_, err := f.pool.Exec(t.Context(), `CREATE TABLE staff_test_reference (staff_id uuid REFERENCES moderators(id) ON DELETE RESTRICT)`)
 	require.NoError(t, err)

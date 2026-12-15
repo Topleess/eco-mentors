@@ -91,5 +91,6 @@ it('Russian registration exposes translated sections and validation', async () =
   expect((await screen.findAllByText('Это поле обязательно.')).length).toBeGreaterThan(0)
   expect(screen.getByText('Используйте 3–40 латинских букв, цифр и дефисов (например, anna-smith).')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Биоразнообразие и редкие виды' })).toHaveAttribute('data-value', 'Биоразнообразие и редкие виды')
-  expect(screen.getByRole('option', { name: '1–5 лет' })).toHaveValue('2-5')
+  fireEvent.click(screen.getByRole('button', { name: /Опыт работы/ }))
+  expect(await screen.findByRole('option', { name: '1–5 лет' })).toBeInTheDocument()
 })

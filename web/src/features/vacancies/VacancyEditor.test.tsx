@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { VacancyEditor } from './VacancyEditor'
 import type { Vacancy } from './model'
 import { saveVacancy } from './api'
@@ -14,7 +15,8 @@ test('saves sparse draft but blocks publishing it', async () => {
   render(<VacancyEditor vacancy={sparse} dictionaries={{ industries: [], cities: [] }} onSave={onSave} onCancel={() => {}} />)
   fireEvent.submit(screen.getByRole('form'))
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'draft', cityId: '', workFormat: '' })))
-  fireEvent.change(screen.getByLabelText('status'), { target: { value: 'published' } })
+  await userEvent.click(screen.getByRole('button', { name: 'status' }))
+  await userEvent.click(screen.getByRole('option', { name: 'published' }))
   fireEvent.submit(screen.getByRole('form'))
   expect(onSave).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('alert')).toBeInTheDocument()

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { FormSelect } from '@/components/forms/FormSelect'
 import Captcha, { type CaptchaInstance } from '@/components/forms/Captcha'
 import { useTranslation } from '@/i18n'
 import { messages } from './messages'
@@ -27,7 +28,6 @@ export const applicationMessages = {
 
 const labelClass = 'grid min-w-0 gap-1.5 text-sm font-semibold text-ink'
 const inputClass = 'field min-h-11 w-full text-base font-normal'
-const selectClass = `${inputClass} pr-9`
 
 export function VacancyApplicationForm(): JSX.Element {
   const { t, locale } = useTranslation(applicationMessages)
@@ -59,29 +59,29 @@ export function VacancyApplicationForm(): JSX.Element {
     {error && <p role="alert" className="rounded-field border border-danger/40 bg-danger/5 p-3 text-sm text-danger">{t(error)}</p>}
     <label className={labelClass}>{e('title')}<input className={inputClass} name="title" required maxLength={200} /></label>
     <label className={labelClass}>{e('company')}<input className={inputClass} name="company" required maxLength={200} /></label>
-    <label className={labelClass}>{t('industry')}<select aria-label={t('industry')} className={selectClass} name="industryId" required defaultValue=""><option value="">{t('chooseIndustry')}</option>{dict?.industries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    <label className={labelClass}>{e('city')}<select className={selectClass} name="cityId" required defaultValue=""><option value="">{t('chooseCity')}</option>{dict?.cities.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    <label className={labelClass}>{t('workFormat')}<select className={selectClass} name="workFormat">{(['office', 'remote', 'hybrid'] as const).map(key => <option key={key} value={key}>{t(key)}</option>)}</select></label>
-    <label className={labelClass}>{t('experience')}<select className={selectClass} name="experience">{(['none', 'middle', 'years3to6', 'years6plus'] as const).map(key => <option key={key} value={key}>{t(key)}</option>)}</select></label>
-    <label className={labelClass}>{e('employment')}<select className={selectClass} name="employment">{(['fullTime', 'partTime', 'internship'] as const).map(key => <option key={key} value={key}>{t(key)}</option>)}</select></label>
+    <div className={labelClass}>{t('industry')}<FormSelect label={t('industry')} name="industryId" required placeholder={t('chooseIndustry')} options={(dict?.industries ?? []).map(item => ({ value: item.id, label: item.name }))} /></div>
+    <div className={labelClass}>{e('city')}<FormSelect label={e('city')} name="cityId" required placeholder={t('chooseCity')} options={(dict?.cities ?? []).map(item => ({ value: item.id, label: item.name }))} /></div>
+    <div className={labelClass}>{t('workFormat')}<FormSelect label={t('workFormat')} name="workFormat" defaultValue="office" options={(['office', 'remote', 'hybrid'] as const).map(key => ({ value: key, label: t(key) }))} /></div>
+    <div className={labelClass}>{t('experience')}<FormSelect label={t('experience')} name="experience" defaultValue="none" options={(['none', 'middle', 'years3to6', 'years6plus'] as const).map(key => ({ value: key, label: t(key) }))} /></div>
+    <div className={labelClass}>{e('employment')}<FormSelect label={e('employment')} name="employment" defaultValue="fullTime" options={(['fullTime', 'partTime', 'internship'] as const).map(key => ({ value: key, label: t(key) }))} /></div>
     <label className={labelClass}>{t('description')}<textarea className={inputClass} name="description" maxLength={30000} rows={5} /></label>
     {(['responsibilities', 'requirements', 'conditions'] as const).map(name => <div key={name} className="grid gap-1.5">
       <label className={labelClass} htmlFor={`application-${name}`}>{t(name)}</label>
       <textarea id={`application-${name}`} aria-describedby={`application-${name}-hint`} className={inputClass} name={name} rows={4} />
-      <p id={`application-${name}-hint`} className="m-0 text-sm text-ink-soft">{t('onePerLine')}</p>
+      <p id={`application-${name}-hint`} className="field-hint m-0">{t('onePerLine')}</p>
     </div>)}
     <div className="grid gap-1.5">
       <label className={labelClass} htmlFor="application-source">{t('sourceUrl')}</label>
       <input id="application-source" className={inputClass} aria-describedby="application-source-hint" name="sourceUrl" type="url" maxLength={2048} />
-      <p id="application-source-hint" className="m-0 text-sm text-ink-soft">{t('sourceHint')}</p>
+      <p id="application-source-hint" className="field-hint m-0">{t('sourceHint')}</p>
     </div>
     <div className="grid gap-1.5">
       <label className={labelClass} htmlFor="application-contact">{t('contact')}</label>
       <input id="application-contact" className={inputClass} aria-describedby="application-contact-hint" name="contact" required maxLength={500} />
-      <p id="application-contact-hint" className="m-0 text-sm text-ink-soft">{t('privateContactHint')}</p>
+      <p id="application-contact-hint" className="field-hint m-0">{t('privateContactHint')}</p>
     </div>
     <div className="flex items-start gap-3 text-sm">
-      <input id="application-consent" type="checkbox" className="mt-0.5 h-5 w-5 rounded border-line text-brand-cobalt" checked={consent} onChange={event => setConsent(event.target.checked)} required />
+      <input id="application-consent" type="checkbox" className="field-check mt-0.5" checked={consent} onChange={event => setConsent(event.target.checked)} required />
       <div><label htmlFor="application-consent">{t('consent')}</label>{' '}<Link className="font-medium text-brand-cobalt underline underline-offset-2" href="/privacy">{t('privacy')}</Link></div>
     </div>
     <Captcha ref={captcha} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ''} onSuccess={setToken} onExpire={() => setToken('')} onError={() => setToken('')} options={{ language: locale }} />

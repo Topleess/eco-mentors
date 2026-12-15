@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import StaffPage from '@/pages/admin/staff'
 
 let mockLocale = 'en'
@@ -13,9 +14,10 @@ afterEach(() => { mockLocale = 'en'; jest.restoreAllMocks() })
 test('uses shared accessible admin form fields', async () => {
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ accounts: [] }) })
   render(<StaffPage />)
-  for (const label of ['Name', 'Email', 'Role']) {
+  for (const label of ['Name', 'Email']) {
     expect(await screen.findByLabelText(label)).toHaveClass('field', 'w-full', 'min-h-11')
   }
+  expect(screen.getByRole('button', { name: 'Role' })).toHaveTextContent('Moderator')
   expect(screen.getByRole('button', { name: 'Add account' })).toHaveClass('button')
 })
 
@@ -34,16 +36,18 @@ test('updates a staff role', async () => {
   const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ accounts: [{ id: '123', name: 'Jane', email: 'jane@example.invalid', role: 'moderator', active: true }] }) })
   global.fetch = fetchMock
   render(<StaffPage />)
-  fireEvent.change(await screen.findByLabelText('Role for Jane'), { target: { value: 'admin' } })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Role for Jane' }))
+  await user.click(screen.getByRole('option', { name: 'Administrator' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save Jane' }))
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/staff/123', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ role: 'admin', active: true }) })))
 })
 
-test('reserves native select arrow space and uses a disabled-safe secondary access action', async () => {
+test('uses shared role controls and a disabled-safe secondary access action', async () => {
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ accounts: [{ id: '1', name: 'Jane', email: 'jane@example.invalid', role: 'moderator', active: true }] }) })
   render(<StaffPage />)
-  expect(await screen.findByLabelText('Role for Jane')).toHaveClass('pr-10', 'min-h-11')
-  expect(screen.getByLabelText('Role')).toHaveClass('pr-10')
+  expect(await screen.findByRole('button', { name: 'Role for Jane' })).toHaveTextContent('Moderator')
+  expect(screen.getByRole('button', { name: 'Role' })).toHaveTextContent('Moderator')
   expect(screen.getByRole('button', { name: 'Revoke Jane' })).toHaveClass('button-secondary')
 })
 
@@ -62,16 +66,29 @@ test('edits only the name and keeps the sign-in email read-only', async () => {
   const email = screen.getByLabelText('Email for Jane')
   expect(email).toHaveValue(jane.email)
   expect(email).toHaveAttribute('readonly')
-  expect(screen.getByText('You can’t change the sign-in email here.')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
   expect(await screen.findByText(/New Name — jane@example.invalid/)).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith('/api/admin/staff/123', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ name: 'New Name' }) }))
 })
 
+test('sends a confirmation request without changing the displayed sign-in email', async () => {
+  const fetchMock = jest.fn()
+    .mockResolvedValueOnce(accounts([jane]))
+    .mockResolvedValueOnce({ ok: true, status: 202 })
+  global.fetch = fetchMock
+  render(<StaffPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Change email for Jane' }))
+  fireEvent.change(screen.getByLabelText('New sign-in email'), { target: { value: 'replacement@example.invalid' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send confirmation code' }))
+  expect(await screen.findByRole('status')).toHaveTextContent(/still uses the current address/i)
+  expect(screen.getByText(/Jane — jane@example.invalid/)).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith('/api/admin/staff/123/email-change', expect.objectContaining({ method: 'POST', body: JSON.stringify({ email: 'replacement@example.invalid' }) }))
+})
+
 test.each([
-  { locale: 'en', role: 'Role for Admin', revoke: 'Revoke Admin', handoff: /ask another administrator to sign in/i, edit: 'Edit Admin', email: 'Email for Admin' },
-  { locale: 'ru', role: 'Роль: Admin', revoke: 'Отозвать: Admin', handoff: /попросите другого администратора войти/i, edit: 'Редактировать: Admin', email: 'Эл. почта: Admin' },
-])('explains sign-in and access restrictions in $locale', async ({ locale, role, revoke, handoff, edit, email }) => {
+  { locale: 'en', role: 'Role for Admin', revoke: 'Revoke Admin', handoff: /ask another administrator to sign in/i, edit: 'Edit Admin', email: 'Email for Admin', change: 'Change email for Admin' },
+  { locale: 'ru', role: 'Роль: Admin', revoke: 'Отозвать: Admin', handoff: /попросите другого администратора войти/i, edit: 'Редактировать: Admin', email: 'Эл. почта: Admin', change: 'Изменить почту: Admin' },
+])('explains sign-in and access restrictions in $locale', async ({ locale, role, revoke, handoff, edit, email, change }) => {
   mockLocale = locale
   const self = { id: 'self', name: 'Admin', email: 'admin@example.invalid', role: 'admin', active: true }
   const fetchMock = jest.fn().mockResolvedValue(accounts([self]))
@@ -82,6 +99,7 @@ test.each([
   expect(screen.queryByRole('button', { name: revoke })).not.toBeInTheDocument()
   expect(screen.getByText(handoff)).toBeInTheDocument()
   expect(screen.getByLabelText(email)).toHaveAttribute('readonly')
+  expect(screen.queryByRole('button', { name: change })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 

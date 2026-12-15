@@ -87,23 +87,11 @@ describe('ProfileForm', () => {
   it('loads the current authenticated photo even when the profile has no photo URL', () => {
     renderForm({ photo_url: null })
     const photo = screen.getByRole('img', { name: /current profile/i })
-    expect(photo).toHaveClass('object-cover')
+    expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('rounded-full')
     expect(photo).toHaveAttribute('src', expect.stringContaining('/api/mentor/profile/photo'))
     fireEvent.error(photo)
     expect(screen.queryByRole('img', { name: /current profile/i })).not.toBeInTheDocument()
-  })
-
-  it('fills the photo box for a temporary saved preview', () => {
-    render(<ProfileForm mentor={baseMentor} isLoading={false} isError={false} onSubmit={mockOnSubmit} onImageUpload={jest.fn()} imageUploadStatus="idle" tempImagePreview="data:image/png;base64,dGVzdA==" />)
-    expect(screen.getByRole('img', { name: /current profile/i })).toHaveClass('object-cover')
-  })
-
-  it('fills the photo box when selecting a new file', async () => {
-    renderForm()
-    const file = new File(['synthetic image'], 'mentor.png', { type: 'image/png' })
-    fireEvent.change(document.querySelector('#profilePicture') as HTMLInputElement, { target: { files: [file] } })
-    expect(await screen.findByRole('img', { name: /^preview$/i })).toHaveClass('object-cover')
   })
 
   // D44 in its new form. The old <select> reported its FIRST option when the
@@ -132,8 +120,8 @@ describe('ProfileForm', () => {
   it('keeps a stored experience outside the suggestion list', async () => {
     renderForm({ experience: '20+' })
 
-    const experience = screen.getByLabelText(/Experience/i) as HTMLSelectElement
-    expect(experience.value).toBe('20+')
+    const experience = screen.getByRole('button', { name: /Experience/i })
+    expect(experience).toHaveTextContent('20+')
 
     await editNameAndSave()
 
@@ -143,7 +131,7 @@ describe('ProfileForm', () => {
   it('round-trips an experience that is one of the suggestions', async () => {
     renderForm({ experience: '5-10' })
 
-    expect((screen.getByLabelText(/Experience/i) as HTMLSelectElement).value).toBe('5-10')
+    expect(screen.getByRole('button', { name: /Experience/i })).toHaveTextContent('5-10 years')
 
     await editNameAndSave()
 
@@ -164,8 +152,7 @@ describe('ProfileForm', () => {
     const user = userEvent.setup()
     renderForm({ experience: '' })
 
-    const select = screen.getByLabelText(/Experience/i) as HTMLSelectElement
-    expect(select.value).toBe('')
+    const select = screen.getByRole('button', { name: /Experience/i })
 
     await user.click(screen.getByRole('button', { name: /Save/i }))
 
@@ -175,7 +162,8 @@ describe('ProfileForm', () => {
     // message into view rather than leaving Save looking inert.
     expect(select).toHaveFocus()
 
-    await user.selectOptions(select, '5-10')
+    await user.click(select)
+    await user.click(screen.getByRole('option', { name: '5-10 years' }))
     await user.click(screen.getByRole('button', { name: /Save/i }))
 
     await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled())

@@ -26,7 +26,7 @@ export function RequestProgressFunnel({
         working: 'Reached work',
         done: 'Completed',
       }
-  const fills = ['#246B20', '#000000', '#344431', '#246B20']
+  const fills = ['#086754', '#000000', '#30443F', '#086754']
   const number = new Intl.NumberFormat(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })
   const data = stages.map((stage, index) => ({
     ...stage,

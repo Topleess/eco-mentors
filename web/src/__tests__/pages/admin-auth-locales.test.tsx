@@ -3,13 +3,31 @@ import { I18nProvider } from '@/i18n'
 import Login from '@/pages/admin/login'
 import Callback from '@/pages/admin/auth/callback'
 
-const mockRouter = { pathname: '/admin/login', query: { expired: 'true' }, isReady: false, replace: jest.fn() }
+const mockRouter = {
+  pathname: '/admin/login', query: {} as Record<string, string | string[]>, isReady: false, replace: jest.fn(),
+}
 const mockRequestLogin = jest.fn().mockResolvedValue({ success: true })
-jest.mock('next/router', () => ({ useRouter: () => mockRouter }))
+const mockVerifyLogin = jest.fn()
+const mockAuth = { isAuthenticated: false, isLoading: false, requestLogin: mockRequestLogin, verifyLogin: mockVerifyLogin }
+jest.mock('next/router', () => ({ useRouter: () => ({ ...mockRouter }) }))
 jest.mock('@/components/admin-moderation', () => ({
   AdminAuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAdminAuth: () => ({ isAuthenticated: false, isLoading: false, requestLogin: mockRequestLogin, verifyLogin: jest.fn() }),
+  useAdminAuth: () => mockAuth,
 }))
+
+beforeEach(() => {
+  mockRouter.query = { expired: 'true' }
+  mockRouter.isReady = false
+  mockRouter.replace.mockReset()
+  mockVerifyLogin.mockReset()
+  mockAuth.isAuthenticated = false
+  mockAuth.isLoading = false
+})
+
+afterEach(() => {
+  jest.useRealTimers()
+  window.history.replaceState(null, '', '/')
+})
 it('renders Russian moderation login and validates email without changing submitted data', async () => {
   render(<I18nProvider locale="ru"><Login /></I18nProvider>)
   expect(screen.getByText('Срок действия сессии истёк. Войдите снова.')).toBeInTheDocument()

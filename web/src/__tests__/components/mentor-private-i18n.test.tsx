@@ -28,7 +28,7 @@ describe('mentor private dashboard locale', () => {
     expect(screen.getByText('Сначала новые')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Очистить поиск' })).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toHaveTextContent('Отклонить заявку')
-    expect(screen.getByRole('option', { name: 'Выберите причину' })).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Причина отказа' })).toHaveTextContent('Выберите причину')
   })
 
   it('formats Russian relative and absolute dates while retaining the English default', () => {

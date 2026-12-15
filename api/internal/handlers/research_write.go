@@ -85,7 +85,7 @@ func researchAsset(s string) bool {
 		if u.Host != "" || !strings.HasPrefix(decoded, "/research-assets/") {
 			return false
 		}
-	} else if u.Scheme != "https" || u.Hostname() == "" || u.Opaque != "" {
+	} else if u.Scheme != telegramHTTPSScheme || u.Hostname() == "" || u.Opaque != "" {
 		return false
 	}
 	for _, part := range strings.Split(u.Path, "/") {

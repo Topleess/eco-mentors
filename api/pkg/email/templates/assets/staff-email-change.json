@@ -1,0 +1,5 @@
+{
+  "subject": "Подтвердите новый адрес для входа в «eco-mentors»",
+  "html": "<!doctype html><html lang=\"ru\"><body style=\"background:#FFFFFF;color:#000000;font-family:Arial,sans-serif\"><div style=\"padding:24px;background:#C9FFBF\">eco-mentors</div><div style=\"padding:24px\"><h1>Подтвердите новый адрес для входа в «eco-mentors»</h1><p><a style=\"color:#247318\" href=\"{{confirmation_url}}\">Откройте страницу подтверждения</a> и войдите с текущим адресом. Введите этот код:</p><p style=\"overflow-wrap:anywhere\"><code>{{confirmation_code}}</code></p><p>Код действует 15 минут и только один раз. Если вы не меняете адрес для входа, проигнорируйте письмо.</p><p><a style=\"color:#247318\" href=\"{{base_url}}\">Перейти на сайт</a></p></div></body></html>",
+  "text": "Подтвердите новый адрес для входа в «eco-mentors».\n\nОткройте страницу подтверждения и войдите со старым адресом: {{confirmation_url}}\n\nКод: {{confirmation_code}}\n\nКод действует 15 минут и только один раз. Если вы не меняете адрес для входа, проигнорируйте письмо.\n\neco-mentors · {{base_url}}"
+}

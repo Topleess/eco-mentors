@@ -10,6 +10,13 @@ import (
 	"unicode/utf16"
 )
 
+const (
+	sectionTasks        = "tasks"
+	sectionRequirements = "requirements"
+	sectionBenefits     = "benefits"
+	sectionDone         = "done"
+)
+
 type Entity struct {
 	Type   string `json:"type"`
 	Offset int    `json:"offset"`
@@ -50,19 +57,19 @@ func (v Vacancy) LooksLikeVacancy() bool {
 func sectionHeading(line string) (section string, channelTemplate bool) {
 	switch {
 	case strings.Contains(line, "Какие задачи ждут?"):
-		return "tasks", true
+		return sectionTasks, true
 	case strings.Contains(line, "Кто идеальный кандидат?"):
-		return "requirements", true
+		return sectionRequirements, true
 	case strings.Contains(line, "Что предлагают?"):
-		return "benefits", true
+		return sectionBenefits, true
 	}
 	switch strings.ToLower(strings.TrimSpace(strings.TrimSuffix(line, ":"))) {
 	case "обязанности":
-		return "tasks", false
+		return sectionTasks, false
 	case "требования":
-		return "requirements", false
+		return sectionRequirements, false
 	case "условия":
-		return "benefits", false
+		return sectionBenefits, false
 	}
 	return "", false
 }
@@ -114,31 +121,31 @@ func Parse(m Message) Vacancy {
 		}
 		if source := explicitSource(s); source != "" {
 			v.SourceURL = source
-			section = "done"
+			section = sectionDone
 			continue
 		}
 		clean := strings.TrimSpace(strings.TrimLeft(s, "▫✔🖼️ "))
 		if strings.HasPrefix(clean, "Локализация:") {
 			x := strings.TrimSpace(strings.TrimPrefix(clean, "Локализация:"))
 			v.City = strings.TrimSpace(strings.Split(x, ",")[0])
-			section = "done"
+			section = sectionDone
 			continue
 		}
 		if strings.HasPrefix(clean, "Оплата:") {
 			v.Salary = strings.TrimSpace(strings.TrimPrefix(clean, "Оплата:"))
 		}
 		if strings.HasPrefix(s, "Подробнее по ссылке") || strings.HasPrefix(s, "#") {
-			section = "done"
+			section = sectionDone
 			continue
 		}
 		switch section {
 		case "":
 			intro = append(intro, line)
-		case "tasks":
+		case sectionTasks:
 			tasks = append(tasks, line)
-		case "requirements":
+		case sectionRequirements:
 			requirements = append(requirements, line)
-		case "benefits":
+		case sectionBenefits:
 			benefits = append(benefits, line)
 		}
 	}

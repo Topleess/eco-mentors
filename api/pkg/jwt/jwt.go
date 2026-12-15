@@ -51,12 +51,13 @@ const clockSkewLeeway = 30 * time.Second
 
 // MentorClaims represents the JWT claims for a mentor session
 type MentorClaims struct {
-	MentorUUID string `json:"mentor_uuid"` // Primary identifier (UUID)
-	LegacyID   int    `json:"legacy_id"`   // For backwards compatibility
-	Email      string `json:"email"`
-	Name       string `json:"name"`
-	Role       string `json:"role,omitempty"`       // Used by moderator/admin sessions
-	TokenType  string `json:"token_type,omitempty"` // "mentor" | "admin" (see M13)
+	MentorUUID           string `json:"mentor_uuid"` // Primary identifier (UUID)
+	LegacyID             int    `json:"legacy_id"`   // For backwards compatibility
+	Email                string `json:"email"`
+	Name                 string `json:"name"`
+	Role                 string `json:"role,omitempty"`       // Used by moderator/admin sessions
+	TokenType            string `json:"token_type,omitempty"` // "mentor" | "admin" (see M13)
+	StaffMailboxVerified bool   `json:"staff_mailbox_verified,omitempty"`
 	// SessionVersion is the identity row's session_version at mint time. The
 	// session middleware compares it against the live row, so bumping the column
 	// revokes every token issued for that identity (D58). Zero means "minted
@@ -83,27 +84,33 @@ func NewTokenManager(secret string, issuer string, ttlHours int) *TokenManager {
 
 // GenerateToken creates a new JWT token for a mentor session.
 func (tm *TokenManager) GenerateToken(mentorUUID string, legacyID int, email, name string, sessionVersion int) (string, error) {
-	return tm.generateToken(mentorUUID, legacyID, email, name, "", TokenTypeMentor, AudienceMentor, sessionVersion)
+	return tm.generateToken(mentorUUID, legacyID, email, name, "", TokenTypeMentor, AudienceMentor, sessionVersion, false)
 }
 
 // GenerateTokenWithRole creates a JWT token for a moderator/admin session with
 // an explicit role claim.
 func (tm *TokenManager) GenerateTokenWithRole(subjectID string, legacyID int, email, name, role string, sessionVersion int) (string, error) {
-	return tm.generateToken(subjectID, legacyID, email, name, role, TokenTypeAdmin, AudienceAdmin, sessionVersion)
+	return tm.generateToken(subjectID, legacyID, email, name, role, TokenTypeAdmin, AudienceAdmin, sessionVersion, false)
 }
 
-func (tm *TokenManager) generateToken(subjectID string, legacyID int, email, name, role, tokenType, audience string, sessionVersion int) (string, error) {
+// GenerateStaffMailboxSession is only for a consumed staff mailbox login token, never demo login.
+func (tm *TokenManager) GenerateStaffMailboxSession(subjectID, email, name, role string, sessionVersion int) (string, error) {
+	return tm.generateToken(subjectID, 0, email, name, role, TokenTypeAdmin, AudienceAdmin, sessionVersion, true)
+}
+
+func (tm *TokenManager) generateToken(subjectID string, legacyID int, email, name, role, tokenType, audience string, sessionVersion int, staffMailboxVerified bool) (string, error) {
 	now := time.Now()
 	expiresAt := now.Add(tm.ttl)
 
 	claims := MentorClaims{
-		MentorUUID:     subjectID,
-		LegacyID:       legacyID,
-		Email:          email,
-		Name:           name,
-		Role:           role,
-		TokenType:      tokenType,
-		SessionVersion: sessionVersion,
+		MentorUUID:           subjectID,
+		LegacyID:             legacyID,
+		Email:                email,
+		Name:                 name,
+		Role:                 role,
+		TokenType:            tokenType,
+		SessionVersion:       sessionVersion,
+		StaffMailboxVerified: staffMailboxVerified,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(now),

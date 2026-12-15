@@ -46,7 +46,7 @@ function useSource<T>(source: string, range: DateRange, revision: number) {
   }, [source, range.startDate, range.endDate, revision])
   return state
 }
-const colors = ['#246B20', '#000000', '#B42318']
+const colors = ['#086754', '#000000', '#B42318']
 export function AnalyticsDashboard(): JSX.Element {
   const locale = useLocale()
   const ru = locale === 'ru'
@@ -369,7 +369,7 @@ export function AnalyticsDashboard(): JSX.Element {
                 {key === 'startDate' ? l('С', 'From') : l('По', 'To')}
                 <input
                   type="date"
-                  className="field min-h-11 w-full min-w-0 px-2 text-sm accent-brand-cobalt [color-scheme:light] sm:px-4"
+                  className="field field-date px-2 sm:px-4"
                   value={draft[key]}
                   onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
                   required

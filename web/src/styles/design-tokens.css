@@ -2,18 +2,18 @@
 
   --om-danger: #B42318;
 
-  --om-mint-ink: #246B20;
+  --om-mint-ink: #086754;
 
-  --om-ink-faint: #899586;
+  --om-ink-faint: #869590;
 
-  --om-paper-deep: #E3F0DF;
+  --om-paper-deep: #E0F2ED;
 
-  --om-shadow-btn: 2px 2px 0 rgb(36 107 32 / 0.4);
-  --om-shadow-btn-hover: 4px 4px 0 rgb(36 107 32 / 0.4);
+  --om-shadow-btn: 2px 2px 0 rgb(8 103 84 / 0.4);
+  --om-shadow-btn-hover: 4px 4px 0 rgb(8 103 84 / 0.4);
 
   --om-shadow-card: 0 12px 26px -10px rgb(0 0 0 / 0.22);
 
-  --om-ring-focus: 0 0 0 3px rgb(36 107 32 / 0.13);
+  --om-ring-focus: 0 0 0 3px rgb(8 103 84 / 0.13);
 
   --om-radius-card: 14px;
   --om-radius-field: 12px;

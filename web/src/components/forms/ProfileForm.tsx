@@ -1,10 +1,12 @@
 import { specializationOptionGroups, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/forms'
-import Select, { type MultiValue, type StylesConfig } from 'react-select'
+import Select, { type MultiValue } from 'react-select'
 import Image from 'next/image'
 import { useForm, Controller } from 'react-hook-form'
 import Wysiwyg from './Wysiwyg'
+import { FormSelect } from '@/components/forms/FormSelect'
+import { tagSelectStyles, type TagOption } from './tagSelectStyles'
 import filters from '@/config/filters'
 import { MAX_IMAGE_FILE_BYTES, MAX_IMAGE_FILE_LABEL } from '@/config/uploads'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -14,11 +16,6 @@ import { useState, useRef, type ChangeEvent } from 'react'
 import { updatedAtToVersion } from '@/lib/image-loader'
 import { isValidCalendarUrl } from '@/lib/safe-url'
 import type { MentorWithSecureFields } from '@/types'
-
-interface TagOption {
-  value: string
-  label: string
-}
 
 interface ProfileFormData {
   name: string
@@ -51,58 +48,6 @@ interface ProfileFormProps {
   onImageUpload: (data: ImageUploadData, onSuccess: () => void) => void
   imageUploadStatus: ImageUploadStatus
   tempImagePreview: string | null
-}
-
-// Custom styles for react-select to match the previous Multiselect styling
-const selectStyles: StylesConfig<TagOption, true> = {
-  control: (base, state) => ({
-    ...base,
-    padding: '0.25rem 0.5rem',
-    borderColor: state.isFocused ? 'var(--om-bar)' : 'var(--om-line)',
-    borderRadius: '0.75rem',
-    boxShadow: state.isFocused ? '0 0 0 3px rgb(36 107 32 / 0.13)' : 'none',
-    '&:hover': {
-      borderColor: 'var(--om-line)', // --om-line
-    },
-  }),
-  multiValue: (base) => ({
-    ...base,
-    borderRadius: '1rem',
-    backgroundColor: 'var(--ec-light-green)', // brand navy
-  }),
-  multiValueLabel: (base) => ({
-    ...base,
-    color: 'var(--om-ink)',
-    fontSize: '0.875rem',
-    lineHeight: '1.25rem',
-    padding: '0.125rem 0.5rem',
-  }),
-  multiValueRemove: (base) => ({
-    ...base,
-    color: 'var(--om-ink)',
-    '&:hover': {
-      backgroundColor: 'var(--ec-green)', // navy, one step darker
-      color: 'var(--om-ink)',
-    },
-  }),
-  option: (base, state) => ({
-    ...base,
-    color: 'var(--om-ink)',
-    backgroundColor: state.isSelected ? 'var(--ec-light-green)' : state.isFocused ? 'var(--om-paper-dim)' : 'white',
-    '&:active': { backgroundColor: 'var(--ec-light-green)' },
-    fontSize: '0.875rem',
-    lineHeight: '1.25rem',
-    padding: '0.5rem 0.75rem',
-  }),
-  menu: (base) => ({
-    ...base,
-    border: '1px solid var(--om-line)', // --om-line
-  }),
-  input: (base) => ({
-    ...base,
-    fontSize: '0.875rem',
-    lineHeight: '1.25rem',
-  }),
 }
 
 // Convert string array to option array for react-select
@@ -250,7 +195,7 @@ export default function ProfileForm({
           defaultValue={mentor.name}
           id="name"
           autoComplete="name"
-          className="field"
+          className={errors.name ? 'field field-error' : 'field'}
         />
       </div>
 
@@ -273,13 +218,13 @@ export default function ProfileForm({
                 <img
                   src={tempImagePreview}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-field object-cover"
+                  className="w-24 h-24 rounded-field object-contain"
                 />
               ) : (
                 <Image
                   src={`/api/mentor/profile/photo?v=${updatedAtToVersion(mentor.updatedAt) ?? 0}`}
                   alt={t('currentProfile')}
-                  className="w-24 h-24 rounded-field object-cover"
+                  className="w-24 h-24 rounded-field object-contain"
                   width={40}
                   height={40}
                   unoptimized
@@ -296,7 +241,7 @@ export default function ProfileForm({
               <Image
                 src={imagePreview}
                 alt={t('preview')}
-                className="w-24 h-24 rounded-field object-cover"
+                className="w-24 h-24 rounded-field object-contain"
                 unoptimized
                 width={40}
                 height={40}
@@ -372,7 +317,7 @@ export default function ProfileForm({
           defaultValue={mentor.job}
           id="job" placeholder={t('jobPlaceholder')}
           autoComplete="organization-title"
-          className="field"
+          className={errors.job ? 'field field-error' : 'field'}
         />
       </div>
 
@@ -396,7 +341,7 @@ export default function ProfileForm({
           defaultValue={mentor.workplace}
           id="workplace" placeholder={t('companyPlaceholder')}
           autoComplete="organization"
-          className="field"
+          className={errors.workplace ? 'field field-error' : 'field'}
         />
       </div>
 
@@ -408,24 +353,24 @@ export default function ProfileForm({
             <div className="text-sm text-danger mt-3 mb-2">{' '}{t('required')}{' '}</div>
           )}
 
-          <select
-            {...register('experience', { required: true })}
-            defaultValue={mentor.experience}
-            id="experience"
-            className="field"
-          >
-            {experienceOptions.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            name="experience"
+            control={control}
+            defaultValue={mentor.experience || ''}
+            rules={{ required: true }}
+            render={({ field }) => (
+              <FormSelect id="experience" label={t('experience')} placeholder={t('chooseOne')}
+                options={experienceOptions.map(([value, label]) => ({ value, label }))}
+                value={field.value} onChange={field.onChange} onBlur={field.onBlur} triggerRef={field.ref}
+                invalid={Boolean(errors.experience)} />
+            )}
+          />
         </div>
 
       </div>
 
       <div>
-        <label htmlFor="tags" className="block mb-2 font-medium text-ink">{' '}{t('specialization')}{' '}{' '}
+        <label htmlFor="react-select-mentor-profile-tags-input" className="block mb-2 font-medium text-ink">{' '}{t('specialization')}{' '}{' '}
           <a data-tooltip-id="tags-tip">
             <FontAwesomeIcon icon={faQuestionCircle} />
           </a>
@@ -441,6 +386,9 @@ export default function ProfileForm({
           render={({ field }) => (
             <Select<TagOption, true>
               instanceId="mentor-profile-tags"
+              inputId="react-select-mentor-profile-tags-input"
+              onBlur={field.onBlur}
+              ref={field.ref}
               isMulti
               value={tagsToOptions(field.value || [], locale)}
               onChange={(newValue: MultiValue<TagOption>) => {
@@ -452,7 +400,7 @@ export default function ProfileForm({
               closeMenuOnSelect={false}
               placeholder={t('selectTags')}
               noOptionsMessage={() => t('noOptions')}
-              styles={selectStyles}
+              styles={tagSelectStyles()}
               classNamePrefix="react-select"
             />
           )}
@@ -554,7 +502,7 @@ export default function ProfileForm({
           {...register('competencies', { required: true })}
           defaultValue={mentor.competencies}
           id="competencies" placeholder="ОВОС, QGIS"
-          className="field"
+          className={errors.competencies ? 'field field-error' : 'field'}
         />
       </div>
 
@@ -584,7 +532,7 @@ export default function ProfileForm({
           })}
           defaultValue={mentor.calendarUrl || ''}
           id="calendarUrl"
-          className="field"
+          className={errors.calendarUrl ? 'field field-error' : 'field'}
         />
       </div>
 

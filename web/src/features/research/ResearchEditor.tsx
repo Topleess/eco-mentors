@@ -1,3 +1,4 @@
+import { FormSelect } from '@/components/forms/FormSelect'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ResearchCoverUpload, isResearchCoverUrl } from '@/features/research/ResearchCoverUpload'
@@ -202,21 +203,10 @@ export function ResearchEditor({
             </label>
           ))}
         </div>
-        <label className="block">
+        <div className="grid gap-2">
           {t('status')}
-          <select
-            aria-label={t('status')}
-            className="field ml-3 min-h-11"
-            value={value.status}
-            onChange={(e) => update('status', e.target.value as ResearchWrite['status'])}
-          >
-            {(['draft', 'published', 'archived'] as const).map((s) => (
-              <option value={s} key={s}>
-                {t(s)}
-              </option>
-            ))}
-          </select>
-        </label>
+          <FormSelect label={t('status')} value={value.status} disabled={busy || uploading} onChange={(next) => update('status', next as ResearchWrite['status'])} options={(['draft', 'published', 'archived'] as const).map((status) => ({ value: status, label: t(status) }))} />
+        </div>
         <fieldset>
           <legend className="mb-4 font-bold">{t('sections')}</legend>
           {value.sections.map((section, index) => (

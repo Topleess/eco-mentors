@@ -208,7 +208,7 @@ func (p *TelegramPoller) processRecognized(ctx context.Context, u telegramUpdate
 			return err
 		}
 	}
-	if err = tx.Commit(ctx); err != nil {
+	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
 	if created {

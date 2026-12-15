@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/openmentor-io/openmentor/api/config"
+	"github.com/openmentor-io/openmentor/api/internal/staffemail"
 	"github.com/openmentor-io/openmentor/api/pkg/analytics"
 	"github.com/openmentor-io/openmentor/api/pkg/email"
 	"github.com/openmentor-io/openmentor/api/pkg/logger"
@@ -52,11 +53,12 @@ type EmailSender interface {
 
 // Handlers holds the dependencies of the ported job handlers.
 type Handlers struct {
-	repo            JobsRepository
-	email           EmailSender
-	tracker         analytics.Tracker
-	moderatorsEmail string
-	baseURL         string
+	repo             JobsRepository
+	email            EmailSender
+	tracker          analytics.Tracker
+	moderatorsEmail  string
+	baseURL          string
+	staffEmailOrigin string
 
 	// Cron job settings (stage 3, timer-triggered functions).
 	appEnv                     string // APP_ENV: drives the non-production gates
@@ -99,11 +101,12 @@ func NewHandlers(repo JobsRepository, sender EmailSender, tracker analytics.Trac
 	}
 
 	return &Handlers{
-		repo:            repo,
-		email:           sender,
-		tracker:         tracker,
-		moderatorsEmail: moderatorsEmail,
-		baseURL:         baseURL,
+		repo:             repo,
+		email:            sender,
+		tracker:          tracker,
+		moderatorsEmail:  moderatorsEmail,
+		baseURL:          baseURL,
+		staffEmailOrigin: staffemail.SiteOrigin(cfg.Server.BaseURL),
 
 		appEnv:                     cfg.Server.AppEnv,
 		devEmailOverride:           cfg.Email.DevEmailOverride,

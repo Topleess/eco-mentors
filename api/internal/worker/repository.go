@@ -137,6 +137,7 @@ type JobsRepository interface {
 	SetRequestContactPending(ctx context.Context, requestID, contact string) (applied bool, err error)
 	GetJobModeratorByID(ctx context.Context, moderatorID string) (*JobModerator, error)
 	FindCurrentModeratorLoginJob(ctx context.Context, moderatorID, email, token string) (string, bool, error)
+	ClaimStaffEmailConfirmation(ctx context.Context, challenge string, hash []byte) (string, error)
 	GetJobReviewByID(ctx context.Context, reviewID string) (*JobReview, error)
 
 	// CreateReviewInvitation persists a minted review capability (H4). Called

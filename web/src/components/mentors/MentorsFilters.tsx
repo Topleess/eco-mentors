@@ -87,18 +87,13 @@ interface PanelItemProps {
   onClick: () => void
 }
 
-/** Dropdown panel row: label left, mono count right; selected = cobalt fill. */
+/** Dropdown panel row with a result count and multi-select state. */
 function PanelItem({ label, count, selected, onClick }: PanelItemProps): JSX.Element {
   const { intlLocale } = useTranslation(messages)
   return (
     <button
       type="button"
-      className={classNames(
-        'flex items-center justify-between gap-3 rounded-[9px] px-3 py-[9px] text-left text-[13px]',
-        selected
-          ? 'bg-brand-cobalt font-semibold text-white'
-          : 'font-medium text-ink hover:bg-surface'
-      )}
+      className={classNames('field-menu-option', selected && 'field-menu-option-selected')}
       aria-pressed={selected}
       onClick={onClick}
     >
@@ -106,7 +101,7 @@ function PanelItem({ label, count, selected, onClick }: PanelItemProps): JSX.Ele
       <span
         className={classNames(
           'font-mono text-[11px] font-medium',
-          selected ? 'text-white/90' : 'text-ink-mute'
+          selected ? 'text-mint-ink' : 'text-ink-mute'
         )}
       >
         {count.toLocaleString(intlLocale)}
@@ -305,7 +300,7 @@ export default function MentorsFilters({ appliedFilters, mentors }: MentorsFilte
 
       {openPanel && (
         <div
-          className="absolute top-full z-20 mt-2 flex max-h-[min(55dvh,24rem)] animate-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-card border border-line bg-white p-2 shadow-dropdown [&>button]:shrink-0"
+          className="field-menu absolute top-full z-20 mt-1.5 flex max-h-[min(55dvh,24rem)] flex-col overscroll-contain motion-safe:animate-dropdown-in [&>button]:shrink-0"
           style={{ left: panelLeft, width: PANEL_WIDTH }}
         >
           {openCategory && (

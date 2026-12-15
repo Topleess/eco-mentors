@@ -40,7 +40,7 @@ func vacancyApply(c *gin.Context, pool *pgxpool.Pool, verifier vacancyCaptcha) {
 	}
 	a.Slug = "application-" + hex.EncodeToString(id[:])
 	a.Status = "draft"
-	a.Provenance = "manual"
+	a.Provenance = vacancyManualProvenance
 	body, err := json.Marshal(a.vacancyWrite)
 	if err != nil {
 		c.JSON(400, gin.H{"error": "Invalid application"})

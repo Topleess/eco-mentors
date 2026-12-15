@@ -9,6 +9,7 @@
  */
 
 import { useTranslation } from '@/i18n'
+import { FormSelect } from '@/components/forms/FormSelect'
 import { translateLabel } from '@/i18n/labels'
 import type { Locale } from '@/i18n/core'
 import { messages } from '@/i18n/messages/admin-requests'
@@ -265,23 +266,18 @@ function AdminRequestDetailsContent(): JSX.Element {
               <p className="my-0 mb-2 text-[13px] text-ink-soft">
                 {t('statusHelp')}
               </p>
-              <select
+              <FormSelect
                 id="request-status"
+                label={t('changeStatus')}
                 value={selectedStatus}
-                onChange={(e) => {
-                  setSelectedStatus(e.target.value as RequestStatus)
+                onChange={(value) => {
+                  setSelectedStatus(value as RequestStatus)
                   setStatusError(null)
                   setSavedStatus(null)
                 }}
                 disabled={isSaving}
-                className="field"
-              >
-                {ALL_REQUEST_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {statusLabel(status, locale)}
-                  </option>
-                ))}
-              </select>
+                options={ALL_REQUEST_STATUSES.map((status) => ({ value: status, label: statusLabel(status, locale) }))}
+              />
 
               {statusError && (
                 <p className="my-0 mt-2 text-sm font-medium text-danger" role="alert">

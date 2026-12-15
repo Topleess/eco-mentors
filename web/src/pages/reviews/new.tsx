@@ -319,7 +319,7 @@ export default function NewReviewPage(): JSX.Element {
                     id="mentorReview"
                     rows={6}
                     placeholder={t('mentorReviewPlaceholder')}
-                    className="w-full px-4 py-3 border border-line rounded-md focus:ring-2 focus:ring-brand-cobalt focus:border-brand-cobalt resize-vertical"
+                    className="field min-h-24 resize-y"
                     disabled={isLoading}
                   />
                 </div>
@@ -340,7 +340,7 @@ export default function NewReviewPage(): JSX.Element {
                     id="platformReview"
                     rows={3}
                     placeholder={t('platformReviewPlaceholder')}
-                    className="w-full px-4 py-3 border border-line rounded-md focus:ring-2 focus:ring-brand-cobalt focus:border-brand-cobalt resize-vertical"
+                    className="field min-h-24 resize-y"
                     disabled={isLoading}
                   />
                 </div>
@@ -361,7 +361,7 @@ export default function NewReviewPage(): JSX.Element {
                     id="improvements"
                     rows={3}
                     placeholder={t('improvementsPlaceholder')}
-                    className="w-full px-4 py-3 border border-line rounded-md focus:ring-2 focus:ring-brand-cobalt focus:border-brand-cobalt resize-vertical"
+                    className="field min-h-24 resize-y"
                     disabled={isLoading}
                   />
                 </div>
@@ -391,7 +391,7 @@ export default function NewReviewPage(): JSX.Element {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full px-6 py-3 bg-brand-navy text-white font-medium rounded-md hover:bg-brand-navy/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-cobalt disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="button w-full"
                 >
                   {isLoading ? (
                     <>

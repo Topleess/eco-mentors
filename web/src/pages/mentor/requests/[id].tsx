@@ -281,7 +281,7 @@ function RequestDetailsContent(): JSX.Element {
                   <div className="mb-4">
                     <label htmlFor="accept-contact" className="block text-sm font-semibold">{locale === 'ru' ? 'Контакт для связи с вами' : 'Your contact for the mentee'}</label>
                     <p className="text-sm">{locale === 'ru' ? 'Принимая заявку, вы разрешаете отправить этот контакт участнику по электронной почте.' : 'By accepting, you agree to share this contact with the mentee by email.'}</p>
-                    <input id="accept-contact" value={acceptContact} maxLength={500} onChange={(event) => setAcceptContact(event.target.value)} className="w-full rounded border p-2" />
+                    <input id="accept-contact" value={acceptContact} maxLength={500} onChange={(event) => setAcceptContact(event.target.value)} className="field" />
                     <button type="button" onClick={handleAccept} disabled={isUpdatingStatus || !acceptContact.trim()} className="button mt-2 disabled:opacity-50">{locale === 'ru' ? 'Принять заявку и отправить контакт' : 'Accept request and share contact'}</button>
                   </div>
                 )}

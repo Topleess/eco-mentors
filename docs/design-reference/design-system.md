@@ -3,12 +3,14 @@
 ## Current edition: EcoCareer
 
 Client identity (D102) supersedes the historical OpenMentor palette and fonts below.
-Use black #000000, green #70E852, light green #C9FFBF and white #FFFFFF.
+Use black #000000, accent green #17A589, light teal #D1F2EB and white #FFFFFF.
 All font-family tokens resolve to Inter with Cyrillic coverage. Primary buttons use black
 text on bright green; links and focus indicators use the accessible dark-green token.
 Approved assets live in `brand/` and served copies in `web/public/brand/`.
-The desktop logo pairs the symbol with «Лаборатория» / «ЭкоКарьеры»; mobile uses only the symbol.
+The wordmark reads «ecomentors»: eco in accent green, mentors in black. On dark surfaces use a light backing.
 Keep the existing component, spacing, focus, reduced-motion and button-system mechanics.
+
+Forms: use `.field` for the shared border, radius, type, 44 px minimum height and focus treatment. Use `FormSelect` for single-option selection; use its `name` for FormData forms and `value` / `onChange` for stateful and React Hook Form callers. Searchable tags, creatable fields and multi-select filters keep their interaction model; align their surfaces with `.field-menu` and `.field-menu-option` (or the same tokens in third-party style APIs). Keep editable text large enough for mobile input, and keep disabled, invalid and selected treatments distinct. Native date inputs retain browser locale and keyboard entry; embedded booking widgets retain provider-owned UI.
 
 ## Historical reference: OpenMentor (2026-07 redesign)
 

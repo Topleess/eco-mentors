@@ -1,7 +1,8 @@
 import { useTranslation } from '@/i18n'
 import { messages, translateFormError } from '@/i18n/messages/forms'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
+import { FormSelect } from '@/components/forms/FormSelect'
 import classNames from 'classnames'
 import Turnstile, { type CaptchaInstance as TurnstileInstance } from '@/components/forms/Captcha'
 import TextareaAutosize from 'react-textarea-autosize'
@@ -27,6 +28,14 @@ interface ContactMentorFormProps {
 }
 
 const INTRO_MAX_LENGTH = 4000
+const EXPERIENCE_LEVELS = [
+  { value: '', label: 'levelUnspecified' },
+  { value: 'Junior', label: 'levelJunior' },
+  { value: 'Middle', label: 'levelMiddle' },
+  { value: 'Senior', label: 'levelSenior' },
+  { value: 'Manager', label: 'levelManager' },
+  { value: 'Manager of managers', label: 'levelManagerOfManagers' },
+] as const
 
 /** Inline field error: danger dot icon + message, slides in (design 03). */
 function FieldError({ children }: { children: ReactNode }): JSX.Element {
@@ -52,7 +61,7 @@ function FieldLabel({
 }): JSX.Element {
   const { t } = useTranslation(messages)
   return (
-    <label htmlFor={htmlFor} className="text-[13px] font-semibold text-ink">
+    <label htmlFor={htmlFor} className="field-label">
       {children}
       {required ? (
         <span className="text-danger"> *</span>
@@ -72,12 +81,13 @@ export default function ContactMentorForm({
 }: ContactMentorFormProps): JSX.Element {
   const { t, locale } = useTranslation(messages)
   const {
+    control,
     register,
     handleSubmit,
     setValue,
     watch,
     formState: { errors, submitCount },
-  } = useForm<ContactFormData>()
+  } = useForm<ContactFormData>({ defaultValues: { experience: '' } })
 
   const requiredText = t('required')
   const introValue = watch('intro') || ''
@@ -184,17 +194,13 @@ export default function ContactMentorForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="experience">{' '}{t('menteeLevel')}{' '}</FieldLabel>
+        <FieldLabel htmlFor="experience">{t('menteeLevel')}</FieldLabel>
 
-        <select {...register('experience')} id="experience" className="field">
-          <option></option>
-          <option value="Junior">{t('levelJunior')}</option>
-          <option value="Middle">{t('levelMiddle')}</option>
-          <option value="Senior">{t('levelSenior')}</option>
-          <option value="Manager">{t('levelManager')}</option>
-          <option value="Manager of managers">{t('levelManagerOfManagers')}</option>
-          <option value="C-level">{t('levelCLevel')}</option>
-        </select>
+        <Controller name="experience" control={control} render={({ field }) => (
+          <FormSelect id="experience" label={t('menteeLevel')} placeholder={t('levelPlaceholder')}
+            value={field.value} onChange={field.onChange} onBlur={field.onBlur} triggerRef={field.ref}
+            options={EXPERIENCE_LEVELS.map(({ value, label }) => ({ value, label: t(label) }))} />
+        )} />
       </div>
 
       <div className="flex flex-col gap-1.5">

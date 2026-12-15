@@ -34,23 +34,34 @@ func staffLoginAuth(t *testing.T, f staffFixture, cfg *config.Config) *services.
 	return services.NewAdminAuthService(f.repo, cfg, nil, nil)
 }
 
-func TestStaffLegacyLoginTokenRemainsUsable(t *testing.T) {
+func TestStaffLegacyLoginTokenCannotEstablishMailboxProof(t *testing.T) {
 	f := newStaffFixture(t)
-	id, email, existing := f.seed(t, "Legacy staff account", "admin")
+	id, _, existing := f.seed(t, "Legacy staff account", "admin")
 	auth := staffLoginAuth(t, f, &config.Config{})
 	const oldCode = "atk_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef_1700000000"
-	// Keep the persisted magic-link format compatible with the previous API.
+	// This is the old API's exact write shape: no delivery provenance.
 	_, err := f.pool.Exec(t.Context(), `UPDATE moderators SET login_token=$2, login_token_expires_at=NOW()+INTERVAL '1 hour' WHERE id=$1`, id, repository.HashOneTimeToken(oldCode))
 	require.NoError(t, err)
 	_, session, err := auth.VerifyLogin(t.Context(), oldCode)
 	require.NoError(t, err)
 	claims, err := f.tm.ValidateAdminToken(session)
 	require.NoError(t, err)
-	require.Equal(t, id, claims.MentorUUID)
-	require.Equal(t, email, claims.Email)
-	existingClaims, err := f.tm.ValidateAdminToken(existing)
+	require.False(t, claims.StaffMailboxVerified)
+	claims, err = f.tm.ValidateAdminToken(existing)
 	require.NoError(t, err)
-	require.Equal(t, id, existingClaims.MentorUUID)
+	require.False(t, claims.StaffMailboxVerified)
+
+	// The marker is part of the issued credential's hash, not a caller option.
+	require.NoError(t, f.repo.SetLoginToken(t.Context(), id, oldCode, time.Now().Add(time.Hour), 1))
+	_, _, err = auth.VerifyLogin(t.Context(), oldCode+"_mailbox")
+	require.ErrorIs(t, err, services.ErrAdminInvalidLoginToken)
+	const mailboxCode = oldCode + "_mailbox"
+	require.NoError(t, f.repo.SetLoginToken(t.Context(), id, mailboxCode, time.Now().Add(time.Hour), 1))
+	_, session, err = auth.VerifyLogin(t.Context(), mailboxCode)
+	require.NoError(t, err)
+	claims, err = f.tm.ValidateAdminToken(session)
+	require.NoError(t, err)
+	require.True(t, claims.StaffMailboxVerified)
 }
 
 func newStaffLoginWorker(t *testing.T, f staffFixture, sender worker.EmailSender) *gin.Engine {
@@ -93,7 +104,8 @@ func TestStaffDelayedLoginJobNeverFollowsChangedAddress(t *testing.T) {
 	}
 
 	require.NoError(t, f.repo.SetLoginToken(t.Context(), id, oldCode, time.Now().Add(time.Hour), 1))
-	// An out-of-band database update must not retarget a queued credential.
+	// Simulate the atomic database boundary of a future verified change. There is
+	// deliberately no way to invoke an unverified email change via the API.
 	_, err := f.pool.Exec(t.Context(), `UPDATE moderators SET email=$2, session_version=2,
 		login_token=NULL, login_token_expires_at=NULL WHERE id=$1`, id, replacement)
 	require.NoError(t, err)

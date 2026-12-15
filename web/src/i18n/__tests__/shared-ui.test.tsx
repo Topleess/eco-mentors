@@ -22,7 +22,8 @@ describe('localized shared UI', () => {
   })
   it('switches language shallowly while preserving dynamic query/hash and stores preference', async () => {
     render(<I18nProvider locale="ru"><LanguageSwitcher /></I18nProvider>)
-    fireEvent.change(screen.getByRole('combobox', { name: 'Язык' }), { target: { value: 'en' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Язык' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'EN' }))
     expect(replace).toHaveBeenCalledWith({ pathname: '/mentor/[slug]', query: { slug: 'alex', tab: 'details' } }, '/mentor/alex?tab=details#about', { locale: 'en', shallow: true, scroll: false })
     await waitFor(() => expect(document.cookie).toContain('NEXT_LOCALE=en'))
   })

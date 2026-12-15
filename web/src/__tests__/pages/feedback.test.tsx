@@ -19,8 +19,9 @@ jest.mock('@/components/forms/Captcha', () => ({
 
 const renderFeedback = (): void => { render(<I18nProvider locale="ru"><Feedback /></I18nProvider>) }
 const message = 'Добавьте фильтр по теме.'
-function completeForm(): void {
-  fireEvent.change(screen.getByLabelText('Категория'), { target: { value: 'suggestion' } })
+async function completeForm(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'Категория' }))
+  fireEvent.click(await screen.findByRole('option', { name: /предложение|идея/i }))
   fireEvent.change(screen.getByLabelText('Сообщение'), { target: { value: message } })
   fireEvent.click(screen.getByRole('button', { name: 'Captcha test' }))
 }
@@ -35,7 +36,7 @@ test('submits an anonymous idea through the site, not a mail application', async
   renderFeedback()
   const button = screen.getByRole('button', { name: 'Отправить' })
   expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
-  completeForm()
+  await completeForm()
   expect(button).toBeDisabled()
   fireEvent.click(screen.getByRole('checkbox'))
   fireEvent.click(button)
@@ -52,7 +53,7 @@ test('keeps the message and request identifier on a temporary failure', async ()
     .mockResolvedValueOnce({ status: 201, json: async () => ({ success: true }) })
   global.fetch = fetchMock
   renderFeedback()
-  completeForm()
+  await completeForm()
   fireEvent.change(screen.getByLabelText(/почта для ответа/i), { target: { value: 'reply@example.test' } })
   fireEvent.click(screen.getByRole('checkbox'))
   fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
@@ -73,7 +74,7 @@ describe.each(['ru', 'en'] as const)('feedback navigation (%s)', (locale) => {
   })
 })
 
-test('reserves space for the native category select indicator', () => {
+test('uses the shared category trigger with a dedicated indicator', () => {
   renderFeedback()
-  expect(screen.getByLabelText('Категория')).toHaveClass('field', 'pr-10')
+  expect(screen.getByRole('button', { name: 'Категория' })).toHaveClass('field', 'field-select')
 })

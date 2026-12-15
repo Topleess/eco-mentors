@@ -19,6 +19,7 @@ var expectedTemplates = map[string][]string{
 	"new-request-mentor":   {"mentee_contact", "mentee_email", "mentee_name", "mentee_request", "mentor_name", "request_url"},
 	"new-request":          {"first_name", "mentor_name", "request_details"},
 	"mentor-login":         {"login_url", "mentor_name"},
+	"staff-email-change":   {"confirmation_code", "confirmation_url"},
 	// H4: the review link is now a whole URL carrying a single-use capability in
 	// its FRAGMENT, built by worker.issueReviewInvitation. It replaced
 	// `request_id`, which this template used to interpolate into a query string —

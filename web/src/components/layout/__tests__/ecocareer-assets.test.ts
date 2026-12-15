@@ -16,10 +16,10 @@ describe('EcoCareer asset contract', () => {
   it('keeps the served favicon and CSS palette synchronized with source', () => {
     expect(read('public/favicon.ico')).toEqual(read('../brand/logo/ico/favicon.ico'))
     expect(read('src/styles/brand-tokens.css')).toEqual(read('../brand/colors/tokens.css'))
-    for (const color of ['#000000', '#70E852', '#C9FFBF', '#FFFFFF']) expect(read('src/styles/brand-tokens.css').toString()).toContain(color)
+    for (const color of ['#000000', '#17A589', '#D1F2EB', '#FFFFFF']) expect(read('src/styles/brand-tokens.css').toString()).toContain(color)
     const manifest = JSON.parse(read('public/site.webmanifest').toString())
     expect(manifest.name).toBe('eco-mentors')
-    expect(manifest.theme_color).toBe('#70E852')
+    expect(manifest.theme_color).toBe('#17A589')
     for (const size of [192, 512]) expect(read(`public/brand/logo/png/icon-app/icon-app-${size}.png`)).toEqual(read(`../brand/logo/png/icon-app/icon-app-${size}.png`))
   })
 })

@@ -66,7 +66,8 @@ const inter = Inter({
 // Initialize observability on client-side only (outside component to run once).
 // Faro is operational error/performance monitoring (legitimate interest) and is
 // not consent-gated; product analytics below are.
-if (typeof window !== 'undefined') {
+const staffEmailConfirmationPage = /(?:^|\/)admin\/staff\/confirm-email\/?$/
+if (typeof window !== 'undefined' && !staffEmailConfirmationPage.test(window.location.pathname)) {
   initializeFaro()
 }
 
@@ -92,6 +93,7 @@ function initializeAnalytics(): void {
 
 function MyApp({ Component, pageProps }: AppProps): JSX.Element {
   const router = useRouter()
+  const sensitiveRoute = staffEmailConfirmationPage.test(router.pathname)
   const locale = normalizeLocale(router.locale)
   const t = createTranslator(locale, messages)
   const localizedSiteJsonLd = {
@@ -111,14 +113,16 @@ function MyApp({ Component, pageProps }: AppProps): JSX.Element {
   useEffect(() => {
     // Runs immediately if consent was already given, or retroactively (without
     // a page reload) when the user accepts the banner. Never runs on decline.
+    if (sensitiveRoute) return
     return onAnalyticsConsentGranted(initializeAnalytics)
-  }, [])
+  }, [sensitiveRoute])
 
   useEffect(() => {
     // Faro only instruments the initial hard load — track SPA navigations
     // (client-side route changes) as view updates + route_change events.
     // trackRouteChange is a no-op when Faro is not initialized.
     const handleRouteChangeComplete = (url: string): void => {
+      if (staffEmailConfirmationPage.test(url.split(/[?#]/, 1)[0])) return
       trackRouteChange(url)
       if (resolveProvider() === 'umami') {
         initializeUmami()

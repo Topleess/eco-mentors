@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
+	"github.com/openmentor-io/openmentor/api/internal/staffemail"
 	"github.com/openmentor-io/openmentor/api/pkg/analytics"
 	"github.com/openmentor-io/openmentor/api/pkg/email"
 	"github.com/openmentor-io/openmentor/api/pkg/logger"
@@ -29,6 +30,9 @@ type moderatorLoginPayload struct {
 	ModeratorID    string `json:"moderator_id"`
 	ModeratorEmail string `json:"moderator_email"`
 	LoginURL       string `json:"login_url"`
+	ChallengeID    string `json:"challenge_id"`
+	Code           string `json:"code"`
+	Origin         string `json:"origin"`
 }
 
 // MentorLoginEmail ports openmentor-func/mentor-login-email/index.ts:
@@ -116,7 +120,12 @@ func (h *Handlers) ModeratorLoginEmail(c *gin.Context) {
 	const job = "moderator-login-email"
 
 	var payload moderatorLoginPayload
-	if err := c.ShouldBindJSON(&payload); err != nil || payload.Type != "admin_login" {
+	err := c.ShouldBindJSON(&payload)
+	if err == nil && payload.Type == staffemail.JobType {
+		h.staffEmailConfirmation(c, payload.ChallengeID, payload.Code, payload.Origin)
+		return
+	}
+	if err != nil || payload.Type != "admin_login" {
 		h.track(ctx, analytics.EventAdminAuthLoginEmailSent, analytics.SystemDistinctID("worker"), map[string]interface{}{
 			"outcome": "invalid_payload_type",
 		})

@@ -186,6 +186,27 @@ access. Existing dictionary ACLs and foreign-key cascades are unchanged. A
 database already at clean `33` will not pick up an edit to `000033`; apply any
 needed ACL correction separately rather than rerunning the seed.
 
+### Prepare a scoped upgrade through `000034`
+
+Staff email confirmation adds a table with two foreign keys to `public.moderators.id`.
+Check `public.schema_migrations` is clean, then check the migrator's effective privilege:
+
+```sql
+SELECT has_column_privilege('om_migrate', 'public.moderators', 'id', 'REFERENCES');
+```
+
+If false, have the table owner grant and commit only the required privilege:
+
+```sql
+GRANT REFERENCES (id) ON public.moderators TO om_migrate;
+```
+
+Run the migrator as `om_migrate`. Verify `version = 34` and `dirty = false` on a
+release targeting `000034`. Revoke the direct grant if, and only if, it was
+added for this upgrade. Existing foreign keys remain valid after the revoke.
+`om_api` owns application DML; `om_worker` may only select delivery columns
+and update delivery state on the new table. No monitor access is required.
+
 ## Step 6 — narrow the monitoring role (optional, separate)
 
 `grafana_monitoring` currently holds `pg_read_all_data`, i.e. SELECT on every

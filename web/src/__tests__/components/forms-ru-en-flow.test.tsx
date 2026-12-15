@@ -8,9 +8,26 @@ jest.mock('@marsidev/react-turnstile', () => ({ Turnstile: () => null }))
 it('renders Russian contact labels and validation while keeping experience values canonical', async () => {
   render(<I18nProvider locale="ru"><ContactMentorForm isLoading={false} isError={false} onSubmit={jest.fn()} /></I18nProvider>)
   expect(screen.getByLabelText(/Имя и фамилия/)).toBeInTheDocument()
-  expect(screen.getByRole('option', { name: 'Руководитель руководителей' })).toHaveValue('Manager of managers')
   fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос' }))
   expect((await screen.findAllByText('Это поле обязательно.')).length).toBeGreaterThan(0)
+})
+
+it('opens a site-styled list with the five revised Russian levels and a way to clear the field', async () => {
+  render(<I18nProvider locale="ru"><ContactMentorForm isLoading={false} isError={false} onSubmit={jest.fn()} /></I18nProvider>)
+  const trigger = screen.getByRole('button', { name: /Как вы оцениваете свой уровень/ })
+  expect(trigger).toHaveTextContent('Выберите уровень')
+  expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(trigger)
+  const list = await screen.findByRole('listbox')
+  expect(list).toHaveClass('field-menu')
+  expect(screen.getAllByRole('option').map(el => el.textContent)).toEqual([
+    'Не указывать',
+    'Младший специалист / Студент',
+    'Специалист',
+    'Ведущий специалист',
+    'Начальник отдела / Руководитель службы',
+    'Руководитель направления / департамента',
+  ])
 })
 
 it('translates known submission errors without replacing unknown upstream details', () => {

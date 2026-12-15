@@ -1,30 +1,30 @@
 /* EcoCareer palette. Legacy --om aliases preserve component compatibility. */
 :root {
   --ec-black: #000000;
-  --ec-green: #70E852;
-  --ec-light-green: #C9FFBF;
+  --ec-green: #17A589;
+  --ec-light-green: #D1F2EB;
   --ec-white: #FFFFFF;
 
   --om-ring: #000000;
-  --om-bar: #246B20;
-  --om-dot: #70E852;
+  --om-bar: #086754;
+  --om-dot: #17A589;
 
   --om-ink: #000000;
-  --om-ink-soft: #3F4A3D;
+  --om-ink-soft: #3D4A47;
 
   --om-paper: #FFFFFF;
-  --om-paper-dim: #F4FAF2;
-  --om-line: #D1DFCD;
+  --om-paper-dim: #F3FAF8;
+  --om-line: #C9DED8;
 
   --om-dark-bg: #000000;
-  --om-dark-ring: #C9FFBF;
-  --om-dark-bar: #70E852;
-  --om-dark-dot: #C9FFBF;
+  --om-dark-ring: #D1F2EB;
+  --om-dark-bar: #17A589;
+  --om-dark-dot: #D1F2EB;
   --om-dark-ink: #FFFFFF;
-  --om-dark-ink-soft: #C9FFBF;
+  --om-dark-ink-soft: #D1F2EB;
 
   --om-tile-from: #000000;
-  --om-tile-to: #246B20;
+  --om-tile-to: #086754;
 }
 
 .om-wordmark {

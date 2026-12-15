@@ -37,16 +37,30 @@ type telegramVacancyCallback struct {
 	Data    string
 }
 type telegramDraftReview struct {
-	id, slug, raw, title string
-	version              int
+	id, slug, raw string
+	version       int
+}
+
+const (
+	telegramPrivateChat   = "private"
+	telegramStartCommand  = "/start"
+	telegramCancelCommand = "/cancel"
+)
+
+func validTelegramReviewSite(site string) bool {
+	u, err := url.Parse(site)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	local := u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"
+	return u.Scheme == telegramHTTPSScheme || (local && u.Scheme == telegramHTTPScheme)
 }
 
 func (p *TelegramPoller) EnableDraftReview(targets, site string) error {
 	if targets == "" {
 		return nil
 	}
-	u, err := url.Parse(site)
-	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"))) {
+	if !validTelegramReviewSite(site) {
 		return errors.New("invalid vacancy review site")
 	}
 	ids := map[int64]bool{}
@@ -91,7 +105,7 @@ func (p *TelegramPoller) telegramCallResult(ctx context.Context, method string, 
 	}
 	reply, err := c.Do(r)
 	if err != nil {
-		return errors.New("Telegram review request failed")
+		return errors.New("telegram review request failed")
 	}
 	defer reply.Body.Close()
 	var v struct {
@@ -99,7 +113,7 @@ func (p *TelegramPoller) telegramCallResult(ctx context.Context, method string, 
 		Result json.RawMessage
 	}
 	if reply.StatusCode != 200 || json.NewDecoder(io.LimitReader(reply.Body, 1<<20)).Decode(&v) != nil || !v.OK {
-		return errors.New("Telegram review request rejected")
+		return errors.New("telegram review request rejected")
 	}
 	if result != nil && json.Unmarshal(v.Result, result) != nil {
 		return errors.New("unexpected Telegram result")
@@ -143,7 +157,7 @@ func (p *TelegramPoller) notifyDraft(ctx context.Context, id string) {
 }
 
 func (p *TelegramPoller) isReviewer(from int64, chat telegramPeer) bool {
-	return chat.Type == "private" && from == chat.ID && p.reviewers[from]
+	return chat.Type == telegramPrivateChat && from == chat.ID && p.reviewers[from]
 }
 func (p *TelegramPoller) reviewMessage(ctx context.Context, m *telegramPrivateMessage) error {
 	if !p.isReviewer(m.From.ID, m.Chat) {
@@ -151,7 +165,7 @@ func (p *TelegramPoller) reviewMessage(ctx context.Context, m *telegramPrivateMe
 	}
 	cmd, _, _ := strings.Cut(strings.TrimSpace(m.Text), " ")
 	cmd, _, _ = strings.Cut(cmd, "@")
-	if cmd != "/drafts" && cmd != "/start" {
+	if cmd != "/drafts" && cmd != telegramStartCommand {
 		return nil
 	}
 	rows, err := p.Pool.Query(ctx, `SELECT v.id,v.slug,v.version,s.raw_text FROM vacancies v JOIN telegram_vacancy_sources s ON s.vacancy_id=v.id WHERE s.channel_id=$1 AND v.status='draft' ORDER BY v.created_at DESC LIMIT 5`, p.ChannelID)
@@ -182,9 +196,15 @@ func (p *TelegramPoller) reviewMessage(ctx context.Context, m *telegramPrivateMe
 	return nil
 }
 
+//nolint:gocyclo // Validate and dispatch callbacks together before any database write.
 func (p *TelegramPoller) reviewCallback(ctx context.Context, cb *telegramVacancyCallback) error {
 	answer := func(s string) error {
-		return p.telegramCall(ctx, "answerCallbackQuery", map[string]any{"callback_query_id": cb.ID, "text": s, "show_alert": true})
+		return p.telegramCall(ctx, "answerCallbackQuery", map[string]any{"callback_query_id": cb.ID, "text": s, "show_alert": s != ""})
+	}
+	ack := func() {
+		if err := answer(""); err != nil && p.OnReviewError != nil {
+			p.OnReviewError()
+		}
 	}
 	action, rest, ok := strings.Cut(cb.Data, ":")
 	id, ver, cut := strings.Cut(rest, ":")
@@ -199,19 +219,19 @@ func (p *TelegramPoller) reviewCallback(ctx context.Context, cb *telegramVacancy
 		return answer("Нет доступа.")
 	}
 	if action == "ve" {
-		_ = answer("")
+		ack()
 		return p.draftEditorCard(ctx, cb.From.ID, cb.Message.MessageID, id, "Выберите поле для правки")
 	}
 	if action == "vw" {
-		_ = answer("")
+		ack()
 		return p.telegramCall(ctx, "sendMessage", map[string]any{"chat_id": cb.From.ID, "text": "Открыть веб-редактор:\n" + p.reviewSite + "/admin/vacancies/" + id + "\nПосле сохранения снова нажмите «Редактировать» у черновика: бот откроет свежую версию."})
 	}
 	if action == "vs" {
-		_ = answer("")
+		ack()
 		return p.sendVacancySource(ctx, cb.From.ID, id)
 	}
 	if isField {
-		_ = answer("")
+		ack()
 		return p.vacancyFieldPrompt(ctx, cb, id, version, field)
 	}
 	slug, msg, err := p.publishReviewedDraft(ctx, id, version)
@@ -219,7 +239,7 @@ func (p *TelegramPoller) reviewCallback(ctx context.Context, cb *telegramVacancy
 		return answer("Не удалось опубликовать. Вакансия не подтверждена; проверьте админку.")
 	}
 	if slug == "" {
-		_ = answer("")
+		ack()
 		return p.draftEditorCard(ctx, cb.From.ID, cb.Message.MessageID, id, msg)
 	}
 	if err := answer("Вакансия опубликована на сайте."); err != nil {
@@ -246,7 +266,7 @@ func (p *TelegramPoller) publishReviewedDraft(ctx context.Context, id string, ve
 	if err != nil {
 		return "", "", err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	defer func() { _ = tx.Rollback(ctx) }() //nolint:errcheck // Committed transactions are already closed.
 	var raw []byte
 	var v vacancyWrite
 	var status string
@@ -273,7 +293,7 @@ func (p *TelegramPoller) publishReviewedDraft(ctx context.Context, id string, ve
 	body.Version = v.Version
 	body.Status = vacancyPublishedStatus
 	if body.Provenance == "" {
-		body.Provenance = "manual"
+		body.Provenance = vacancyManualProvenance
 	}
 	cleanTelegramVacancyCopy(&body)
 	if missing := missingTelegramPublicationFields(body); len(missing) > 0 {

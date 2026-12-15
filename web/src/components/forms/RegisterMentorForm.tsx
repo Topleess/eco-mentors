@@ -1,12 +1,14 @@
 import { specializationOptionGroups, translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/forms'
-import Select, { type MultiValue, type StylesConfig } from 'react-select'
+import Select, { type MultiValue } from 'react-select'
 import Image from 'next/image'
 import classNames from 'classnames'
 import { useForm, Controller } from 'react-hook-form'
 import Turnstile, { type CaptchaInstance as TurnstileInstance } from '@/components/forms/Captcha'
 import Wysiwyg from './Wysiwyg'
+import { FormSelect } from '@/components/forms/FormSelect'
+import { tagSelectStyles, type TagOption } from './tagSelectStyles'
 import filters from '@/config/filters'
 import { MAX_IMAGE_FILE_BYTES, MAX_IMAGE_FILE_LABEL } from '@/config/uploads'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -22,11 +24,6 @@ import {
   USERNAME_MAX_LENGTH,
 } from '@/lib/username'
 import { isValidCalendarUrl } from '@/lib/safe-url'
-
-interface TagOption {
-  value: string
-  label: string
-}
 
 interface RegisterFormData {
   privacyConsent: boolean
@@ -54,76 +51,6 @@ interface RegisterMentorFormProps {
   isLoading: boolean
   isError: boolean
   onSubmit: (data: RegisterMentorRequest) => void
-}
-
-// react-select restyled to the design system: 1.5px line border with 12px
-// radius, cobalt focus ring, navy chips (design 04 — tag multi-select).
-const selectStyles: StylesConfig<TagOption, true> = {
-  control: (base, state) => ({
-    ...base,
-    padding: '5px 6px',
-    borderWidth: '1.5px',
-    borderColor: state.isFocused ? 'var(--om-bar)' : 'var(--om-line)', // cobalt / --om-line
-    borderRadius: '12px',
-    boxShadow: state.isFocused ? '0 0 0 3px rgb(36 107 32 / 0.13)' : 'none',
-    transition: 'border-color 120ms ease-out, box-shadow 120ms ease-out',
-    '&:hover': {
-      borderColor: state.isFocused ? 'var(--om-bar)' : 'var(--om-line)',
-    },
-  }),
-  multiValue: (base) => ({
-    ...base,
-    borderRadius: '999px',
-    backgroundColor: 'var(--ec-light-green)', // brand navy
-    transition: 'background-color 120ms ease-in-out',
-  }),
-  multiValueLabel: (base) => ({
-    ...base,
-    color: 'var(--om-ink)',
-    fontSize: '0.8125rem',
-    fontWeight: 600,
-    lineHeight: '1.25rem',
-    padding: '0.1875rem 0.25rem 0.1875rem 0.625rem',
-  }),
-  multiValueRemove: (base) => ({
-    ...base,
-    color: 'var(--om-ink)',
-    borderRadius: '0 999px 999px 0',
-    paddingRight: '0.5rem',
-    '&:hover': {
-      backgroundColor: 'var(--ec-green)', // navy, one step darker
-      color: 'var(--om-ink)',
-    },
-  }),
-  option: (base, state) => ({
-    ...base,
-    fontSize: '0.875rem',
-    lineHeight: '1.25rem',
-    padding: '0.5rem 0.75rem',
-    color: 'var(--om-ink)', // ink
-    backgroundColor: state.isSelected ? 'var(--ec-light-green)' : state.isFocused ? 'var(--om-paper-dim)' : 'white',
-    '&:active': {
-      backgroundColor: 'var(--ec-light-green)', // surface-deep
-    },
-  }),
-  menu: (base) => ({
-    ...base,
-    border: '1px solid var(--om-line)', // --om-line
-    borderRadius: '12px',
-    overflow: 'hidden',
-    boxShadow: '0 16px 36px -12px rgb(0 0 0 / 0.25)', // shadow-dropdown
-  }),
-  input: (base) => ({
-    ...base,
-    fontSize: '0.875rem',
-    lineHeight: '1.25rem',
-    'input:focus': { boxShadow: 'none', outline: 'none' },
-  }),
-  placeholder: (base) => ({
-    ...base,
-    fontSize: '0.875rem',
-    color: 'var(--om-ink-soft)', // ink-soft
-  }),
 }
 
 // Convert string array to option array for react-select
@@ -702,21 +629,18 @@ export default function RegisterMentorForm({
                 <label htmlFor="experience" className={labelClass}>{' '}{t('experience')}{' '}{requiredMark}
                 </label>
 
-                <select
-                  {...register('experience', { required: true })}
-                  id="experience"
-                  className={classNames('field cursor-pointer !pr-10', errors.experience && 'field-error')}
-                >
-                  <option value="">{' '}{t('selectExperience')}{' '}</option>
-                  {Object.keys(filters.experience).map((item) => (
-                    <option
-                      key={filters.experience[item as keyof typeof filters.experience]}
-                      value={filters.experience[item as keyof typeof filters.experience]}
-                    >
-                      {translateLabel(locale, item)}
-                    </option>
-                  ))}
-                </select>
+                <Controller
+                  name="experience"
+                  control={control}
+                  defaultValue=""
+                  rules={{ required: true }}
+                  render={({ field }) => (
+                    <FormSelect id="experience" label={t('experience')} placeholder={t('selectExperience')}
+                      options={Object.entries(filters.experience).map(([label, value]) => ({ value, label: translateLabel(locale, label) }))}
+                      value={field.value} onChange={field.onChange} onBlur={field.onBlur} triggerRef={field.ref}
+                      invalid={Boolean(errors.experience)} />
+                  )}
+                />
 
                 {errors.experience && fieldError(requiredText)}
               </div>
@@ -728,7 +652,7 @@ export default function RegisterMentorForm({
             <h2 className={sectionHeadingClass}>{' '}{t('expertiseSectionNumbered')}{' '}</h2>
 
             <div>
-              <label htmlFor="tags" className={labelClass}>{' '}{t('specialization')}{' '}{requiredMark}{' '}
+              <label htmlFor="react-select-register-mentor-tags-input" className={labelClass}>{' '}{t('specialization')}{' '}{requiredMark}{' '}
                 <a tabIndex={0} role="button" aria-label={locale === 'ru' ? 'Подсказка' : 'Help'} data-tooltip-id="tags-tip">
                   <FontAwesomeIcon icon={faQuestionCircle} className="text-ink-soft" />
                 </a>
@@ -751,6 +675,10 @@ export default function RegisterMentorForm({
                 render={({ field }) => (
                   <Select<TagOption, true>
                     instanceId="register-mentor-tags"
+                    inputId="react-select-register-mentor-tags-input"
+                    aria-invalid={Boolean(errors.tags)}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
                     isMulti
                     value={tagsToOptions(field.value || [], locale)}
                     onChange={(newValue: MultiValue<TagOption>) => {
@@ -762,7 +690,7 @@ export default function RegisterMentorForm({
                     closeMenuOnSelect={false}
                     placeholder={t('selectTags')}
                     noOptionsMessage={() => t('noOptions')}
-                    styles={selectStyles}
+                    styles={tagSelectStyles(Boolean(errors.tags))}
                     classNamePrefix="react-select"
                   />
                 )}
@@ -911,14 +839,14 @@ export default function RegisterMentorForm({
           <div className="space-y-3">
             <div>
               <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" {...register('privacyConsent', { required: true })} aria-invalid={Boolean(errors.privacyConsent)} />
+                <input className="field-check" type="checkbox" {...register('privacyConsent', { required: true })} aria-invalid={Boolean(errors.privacyConsent)} />
                 <span>{t('mentorPrivacyConsent')} <a className="link" href="/privacy" target="_blank" rel="noopener noreferrer">{t('mentorPrivacyPolicy')}</a>.</span>
               </label>
               {errors.privacyConsent && fieldError(requiredText)}
             </div>
             <div>
               <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" {...register('publishConsent', { required: true })} aria-invalid={Boolean(errors.publishConsent)} />
+                <input className="field-check" type="checkbox" {...register('publishConsent', { required: true })} aria-invalid={Boolean(errors.publishConsent)} />
                 <span>{t('mentorPublishConsent')}</span>
               </label>
               {errors.publishConsent && fieldError(requiredText)}

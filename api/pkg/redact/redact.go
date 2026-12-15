@@ -19,6 +19,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -192,6 +193,8 @@ func URL(raw string) string {
 	return Path(raw)
 }
 
+var staffEmailCode = regexp.MustCompile(`sec_[0-9a-fA-F]{64}`)
+
 // Text redacts capability-bearing values inside free-form text: an error
 // message, a response body preview, a span name. URL is not usable here because
 // the string is not a URL — it CONTAINS one, in the middle of a sentence.
@@ -210,6 +213,9 @@ func URL(raw string) string {
 // The URL rules are not enough on their own, so two shape sweeps run after
 // them: see sweepIDs and sweepReviewTokens.
 func Text(raw string) string {
+	if strings.Contains(raw, "sec_") {
+		raw = staffEmailCode.ReplaceAllString(raw, Placeholder)
+	}
 	// Every URL-shaped rule needs one of these; prose has none of them. The
 	// review-token and email sweeps are checked separately because neither needs
 	// any of them (`rvw_` plus a base64url body can be letters and digits only,

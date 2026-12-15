@@ -45,6 +45,8 @@ export const API_ROUTE_LABELS = [
   '/api/admin/research/covers',
   '/api/admin/staff',
   '/api/admin/staff/:id',
+  '/api/admin/staff/:id/email-change',
+  '/api/admin/staff/email-change/confirm',
   '/api/admin/vacancies',
   '/api/admin/vacancies/:id',
   '/api/admin/vacancies/:id/telegram/photos/:id',

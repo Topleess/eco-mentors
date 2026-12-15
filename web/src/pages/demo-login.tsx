@@ -88,7 +88,7 @@ export default function DemoLoginPage(): JSX.Element {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="demo-admin@openmentor.test"
-              className="rounded-field border border-line bg-white px-3.5 py-3 text-sm text-ink outline-none transition focus:border-brand-cobalt"
+              className="field"
             />
           </div>
 

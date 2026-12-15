@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import Captcha, { type CaptchaInstance } from '@/components/forms/Captcha'
+import { FormSelect } from '@/components/forms/FormSelect'
 import { feedbackCategories, feedbackMessageLimit, feedbackMessages } from '@/features/feedback/model'
 import { useTranslation } from '@/i18n'
 
@@ -89,10 +90,8 @@ export function FeedbackForm(): JSX.Element {
       <fieldset className="grid min-w-0 gap-4" disabled={busy}>
         <div className="grid gap-1.5">
           <label htmlFor="feedback-category" className="text-sm font-semibold">{t('category')}</label>
-          <select id="feedback-category" name="category" required defaultValue="" className="field min-h-11 w-full pr-10">
-            <option value="" disabled>{t('choose')}</option>
-            {feedbackCategories.map(category => <option value={category} key={category}>{t(category)}</option>)}
-          </select>
+          <FormSelect id="feedback-category" label={t('category')} name="category" required defaultValue="" placeholder={t('choose')} disabled={busy}
+            options={feedbackCategories.map(category => ({ value: category, label: t(category) }))} />
         </div>
         <div className="grid gap-1.5">
           <label htmlFor="feedback-message" className="text-sm font-semibold">{t('message')}</label>
@@ -105,7 +104,7 @@ export function FeedbackForm(): JSX.Element {
         </div>
         <p className="my-0 text-sm text-ink-soft">{t('private')}</p>
         <label className="flex items-start gap-3 text-sm text-ink-soft">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-brand-cobalt" required checked={consent} onChange={event => setConsent(event.target.checked)} />
+          <input type="checkbox" className="field-check mt-0.5 shrink-0" required checked={consent} onChange={event => setConsent(event.target.checked)} />
           <span>{t('consent')} <Link href="/privacy" className="font-medium text-brand-cobalt underline underline-offset-4">{t('privacy')}</Link>.</span>
         </label>
         {!token && <p className="my-0 text-sm text-ink-soft">{t('captcha')}</p>}

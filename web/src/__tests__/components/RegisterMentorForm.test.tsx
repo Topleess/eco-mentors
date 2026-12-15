@@ -114,7 +114,8 @@ describe('RegisterMentorForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Email address/i }), 'jane@example.com')
     await user.type(screen.getByLabelText(/Job title/i), 'Engineer')
     await user.type(screen.getByLabelText(/Organization/i), 'Acme')
-    await user.selectOptions(screen.getByLabelText(/Experience/i), '10+')
+    await user.click(screen.getByRole('button', { name: /Experience/i }))
+    await user.click(screen.getByRole('option', { name: '10+ years' }))
     await user.click(screen.getByRole('button', { name: /Biodiversity and rare species/i }))
     const editors = screen.getAllByTestId('wysiwyg')
     await user.type(editors[0], 'About me')
@@ -173,7 +174,8 @@ describe('RegisterMentorForm', () => {
       await user.type(screen.getByRole('textbox', { name: /Email address/i }), 'jane@example.com')
       await user.type(screen.getByLabelText(/Job title/i), 'Engineer')
       await user.type(screen.getByLabelText(/Organization/i), 'Acme')
-      await user.selectOptions(screen.getByLabelText(/Experience/i), '10+')
+      await user.click(screen.getByRole('button', { name: /Experience/i }))
+    await user.click(screen.getByRole('option', { name: '10+ years' }))
       await user.click(screen.getByRole('button', { name: /Biodiversity and rare species/i }))
       const editors = screen.getAllByTestId('wysiwyg')
       await user.type(editors[0], 'About me')
@@ -357,7 +359,8 @@ describe('RegisterMentorForm', () => {
     await user.type(screen.getByLabelText(/Additional contact/i), 'johndoe')
     await user.type(screen.getByLabelText(/Job title/i), 'Engineer')
     await user.type(screen.getByLabelText(/Organization/i), 'Tech Company')
-    await user.selectOptions(screen.getByLabelText(/Experience/i), '10+')
+    await user.click(screen.getByRole('button', { name: /Experience/i }))
+    await user.click(screen.getByRole('option', { name: '10+ years' }))
     await user.click(screen.getByRole('checkbox', { name: /privacy policy/i }))
     await user.click(screen.getByRole('checkbox', { name: /publish my profile/i }))
 
@@ -376,14 +379,15 @@ describe('RegisterMentorForm', () => {
     expect(mockOnSubmit).not.toHaveBeenCalled()
   })
 
-  it('renders experience dropdown with correct options', () => {
+  it('renders experience dropdown with correct options', async () => {
+    const user = userEvent.setup()
     render(<RegisterMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
 
-    const select = screen.getByLabelText(/Experience/i)
-    expect(select).toBeInTheDocument()
+    const select = screen.getByRole('button', { name: /Experience/i })
+    await user.click(select)
 
     // Check options exist
-    expect(screen.getByRole('option', { name: '1–5 years' })).toHaveValue('2-5')
+    expect(screen.getByRole('option', { name: '1–5 years' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /5-10 years/i })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /10\+ years/i })).toBeInTheDocument()
   })

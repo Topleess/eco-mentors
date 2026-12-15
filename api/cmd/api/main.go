@@ -577,6 +577,7 @@ func main() { //nolint:gocyclo
 	handlers.RegisterTelegramVacancyRoutes(router, pool, adminAuthService.GetTokenManager(), moderatorRepo, cfg.MentorSession.CookieDomain, cfg.MentorSession.CookieSecure, handlers.TelegramVacancyOptions{Token: os.Getenv("TELEGRAM_VACANCY_BOT_TOKEN"), ChatID: os.Getenv("TELEGRAM_VACANCY_CHAT_ID"), PublicBaseURL: cfg.Server.BaseURL})
 	handlers.RegisterResearchRoutes(router, pool, adminAuthService.GetTokenManager(), moderatorRepo, cfg.MentorSession.CookieDomain, cfg.MentorSession.CookieSecure)
 	handlers.RegisterStaffRoutes(router, pool, adminAuthService.GetTokenManager(), moderatorRepo, cfg.MentorSession.CookieDomain, cfg.MentorSession.CookieSecure)
+	handlers.RegisterStaffEmailRoutes(router, pool, adminAuthService.GetTokenManager(), moderatorRepo, cfg)
 	handlers.RegisterRequestAnalyticsRoutes(router, pool, adminAuthService.GetTokenManager(), moderatorRepo, cfg.MentorSession.CookieDomain, cfg.MentorSession.CookieSecure)
 	handlers.RegisterMentorPhotoRoutes(router, handlers.MentorPhotoDatabase{Pool: pool}, storageClient, generalRateLimiter.Middleware())
 	if token := mentorAuthService.GetTokenManager(); token != nil {

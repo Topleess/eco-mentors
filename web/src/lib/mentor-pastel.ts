@@ -16,11 +16,11 @@ export const MENTOR_PASTEL_GRAD_CLASSES = [
  * the satori-rendered social card (/api/og/mentor).
  */
 export const MENTOR_PASTEL_GRAD_HEX: ReadonlyArray<readonly [string, string]> = [
-  ['#C9FFBF', '#B4F5A7'], // sky
-  ['#E5FFDF', '#C9FFBF'], // sand
-  ['#C9FFBF', '#B4F5A7'], // sage
-  ['#D9F5D3', '#C6E9BF'], // lavender
-  ['#ECF8E8', '#D9F5D3'], // rose
+  ['#D1F2EB', '#A3E4D7'], // sky
+  ['#E3F8F3', '#D1F2EB'], // sand
+  ['#D1F2EB', '#A3E4D7'], // sage
+  ['#D6F1EA', '#B6E4D9'], // lavender
+  ['#EAF8F5', '#D6F1EA'], // rose
 ]
 
 /** Neutral paper gradient, kept as the fallback when no stable key exists. */
@@ -30,7 +30,7 @@ export const MENTOR_PASTEL_NEUTRAL_GRAD_CLASS = 'bg-pastel-neutral-grad'
 export const MENTOR_INITIALS_CLASSES = ['bg-brand-navy', 'bg-brand-cobalt'] as const
 
 /** Initials fills as hex (brand navy / cobalt), same parity as the classes. */
-export const MENTOR_INITIALS_HEX = ['#000000', '#246B20'] as const
+export const MENTOR_INITIALS_HEX = ['#000000', '#086754'] as const
 
 /**
  * Deterministic pastel index for a mentor key (0..4). Exposed so non-Tailwind

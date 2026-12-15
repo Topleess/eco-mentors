@@ -7,7 +7,7 @@ export default class MyDocument extends Document {
         <Head>
           <link rel="icon" href="/eco-icon.svg" type="image/svg+xml" />
           <link rel="manifest" href="/site.webmanifest" />
-          <meta name="theme-color" content="#70E852" />
+          <meta name="theme-color" content="#17A589" />
         </Head>
         <body>
           <Main />

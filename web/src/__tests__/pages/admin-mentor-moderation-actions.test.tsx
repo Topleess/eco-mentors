@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Page from '@/pages/admin/mentors/[id]'
 import * as api from '@/lib/admin-moderation-api'
 import type { AdminMentorDetails } from '@/types'
@@ -19,6 +20,22 @@ jest.mock('@/components/forms/Wysiwyg', () => ({ __esModule: true, default: () =
 jest.mock('@/lib/username', () => ({ useUsernameAvailability: () => ({ status: 'idle' }), isUsernameFormatValid: () => true, USERNAME_MAX_LENGTH: 40 }))
 const mentor = { id: 1, sortOrder: 0, createdAt: '2026-01-01', mentorId: 'fixture', slug: 'fixture', name: 'Synthetic mentor', email: 'fixture@example.test', contact: '', job: '', workplace: '', experience: '', price: 'Free', tags: [], about: '', description: '', competencies: '', calendarUrl: '', status: 'pending', requestsCount: 0, updatedAt: '2026-01-01' } as AdminMentorDetails
 beforeEach(() => jest.clearAllMocks())
+
+test('admin preserves legacy experience and can select a canonical value', async () => {
+  const user = userEvent.setup()
+  const legacy = { ...mentor, experience: '20+ years' }
+  jest.mocked(api.getModerationMentorById).mockResolvedValue(legacy)
+  jest.mocked(api.updateModerationMentor).mockResolvedValue(legacy)
+  render(<Page />)
+  const select = await screen.findByRole('button', { name: /experience/i })
+  expect(select).toHaveTextContent('20+ years')
+  await user.click(screen.getByRole('button', { name: /^save/i }))
+  await waitFor(() => expect(api.updateModerationMentor).toHaveBeenCalledWith('fixture', expect.objectContaining({ experience: '20+ years' })))
+  await user.click(select)
+  await user.click(screen.getByRole('option', { name: '5-10 years' }))
+  await user.click(screen.getByRole('button', { name: /^save/i }))
+  await waitFor(() => expect(api.updateModerationMentor).toHaveBeenLastCalledWith('fixture', expect.objectContaining({ experience: '5-10' })))
+})
 
 test.each(['active', 'inactive', 'declined'])('hides moderation actions for %s profiles', async (status) => {
   jest.mocked(api.getModerationMentorById).mockResolvedValue({ ...mentor, status } as AdminMentorDetails)

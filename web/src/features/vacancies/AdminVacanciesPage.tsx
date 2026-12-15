@@ -1,3 +1,4 @@
+import { FormSelect } from '@/components/forms/FormSelect'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslation } from '@/i18n'
@@ -29,7 +30,7 @@ function AdminVacanciesContent(): JSX.Element {
     {!rows && !error && <p role="status">{e('loading')}</p>}
     <div className="mb-4 grid items-end gap-4 rounded-panel border border-line bg-white p-4 sm:grid-cols-[2fr_1fr]">
       <label className="grid gap-2 text-sm font-medium">{t('search')}<input aria-label={t('search')} type="search" className="field min-h-11 w-full text-base" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <label className="grid gap-2 text-sm font-medium">{t('status')}<select aria-label={t('status')} className="field min-h-11 w-full text-base" value={status} onChange={event => setStatus(event.target.value)}><option value="">{t('all')}</option>{(['published', 'draft', 'archived'] as const).map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
+      <div className="grid gap-2 text-sm font-medium">{t('status')}<FormSelect label={t('status')} value={status} onChange={setStatus} options={[{ value: '', label: t('all') }, ...(['published', 'draft', 'archived'] as const).map(value => ({ value, label: t(value) }))]} /></div>
     </div>
     {rows && !error && <><div className="my-4 flex flex-wrap items-center justify-between gap-3"><p role="status" aria-live="polite" className="meta-mono my-0 text-ink-mute">{t('count', { count: filtered.length })}</p><button type="button" className="button-ghost min-h-11 px-3 text-sm" onClick={() => { setSearch(''); setStatus('') }}>{t('reset')}</button></div>
     {!filtered.length && <section className="py-10 text-center"><h2 className="text-xl">{t('empty')}</h2><p className="text-ink-mute">{t('emptyHelp')}</p></section>}

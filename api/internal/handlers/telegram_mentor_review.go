@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -28,8 +27,7 @@ func (p *TelegramPoller) EnableMentorReview(bindings, site string, onApplied fun
 	if bindings == "" {
 		return nil
 	}
-	u, err := url.Parse(site)
-	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"))) {
+	if !validTelegramReviewSite(site) {
 		return errors.New("invalid mentor review site")
 	}
 	m := &mentorTelegramReview{poller: p, staff: map[int64]string{}, site: strings.TrimRight(site, "/"), onApplied: onApplied, prompts: map[int64]mentorReplyPrompt{}}
@@ -60,20 +58,22 @@ func (m *mentorTelegramReview) Authorized(ctx context.Context, user int64) (stri
 	return staff, active, err
 }
 
+const telegramReturnAction = "return"
+
 func (m *mentorTelegramReview) Apply(ctx context.Context, d telegrammoderation.Decision) error {
 	id, version, ok := strings.Cut(d.MentorID, "|")
 	if !ok {
 		return telegrammoderation.ErrRejected
 	}
 	reason := strings.TrimSpace(d.Comment)
-	if d.Action != "approve" && d.Action != "decline" && (d.Action != "return" || reason == "" || len(reason) > 2000) {
+	if d.Action != "approve" && d.Action != "decline" && (d.Action != telegramReturnAction || reason == "" || len(reason) > 2000) {
 		return telegrammoderation.ErrRejected
 	}
 	tx, err := m.poller.Pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	defer func() { _ = tx.Rollback(ctx) }() //nolint:errcheck // Committed transactions are already closed.
 	var role, name string
 	err = tx.QueryRow(ctx, `SELECT role,name FROM moderators WHERE id=$1 AND role IN ('admin','moderator') FOR SHARE`, d.ModeratorID).Scan(&role, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -93,7 +93,7 @@ func (m *mentorTelegramReview) Apply(ctx context.Context, d telegrammoderation.D
 	if err != nil {
 		return err
 	}
-	if err = tx.Commit(ctx); err != nil {
+	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
 	if m.onApplied != nil {
@@ -113,7 +113,10 @@ func (m *mentorTelegramReview) Send(ctx context.Context, msg telegrammoderation.
 		return telegrammoderation.ErrRejected
 	}
 	text := "Анкета ментора на проверке\nОткройте анкету в админке перед решением:\n" + m.site + "/admin/mentors/" + id
-	card, _ := ctx.Value(mentorCardTarget{}).(int64)
+	card, hasTarget := ctx.Value(mentorCardTarget{}).(int64)
+	if !hasTarget {
+		card = 0
+	}
 	return m.poller.vacancyScreen(ctx, msg.ChatID, card, text, [][]telegramReviewButton{{{"Одобрить", "tm:a:" + msg.Approve}, {"Отклонить", "tm:d:" + msg.Decline}}, {{"На доработку", "tm:r:" + msg.Return}}, {{"К анкетам", "nav:mentors"}}})
 }
 
@@ -144,12 +147,13 @@ type mentorReceipt struct {
 	when                    time.Time
 }
 
+//nolint:gocyclo // Authorize and match the exact prompt before applying a decision.
 func (m *mentorTelegramReview) message(ctx context.Context, msg *telegramPrivateMessage) (bool, error) {
 	cmd, _, _ := strings.Cut(strings.TrimSpace(msg.Text), " ")
-	if cmd != "/mentors" && cmd != "/menu" && cmd != "/start" && cmd != "/cancel" && msg.ReplyTo == nil {
+	if cmd != "/mentors" && cmd != "/menu" && cmd != telegramStartCommand && cmd != telegramCancelCommand && msg.ReplyTo == nil {
 		return false, nil
 	}
-	u := telegrammoderation.Update{UserID: msg.From.ID, ChatID: msg.Chat.ID, Private: msg.Chat.Type == "private"}
+	u := telegrammoderation.Update{UserID: msg.From.ID, ChatID: msg.Chat.ID, Private: msg.Chat.Type == telegramPrivateChat}
 	if !u.Private || u.UserID != u.ChatID || m.staff[u.UserID] == "" {
 		return false, nil
 	}
@@ -157,9 +161,9 @@ func (m *mentorTelegramReview) message(ctx context.Context, msg *telegramPrivate
 		return true, err
 	}
 	switch cmd {
-	case "/menu", "/start":
+	case "/menu", telegramStartCommand:
 		return true, m.menu(ctx, u.ChatID)
-	case "/cancel":
+	case telegramCancelCommand:
 		delete(m.prompts, u.UserID)
 		return true, m.reply(ctx, u.ChatID, "Ввод причины отменён. Анкета не изменена.")
 	case "/mentors":
@@ -198,9 +202,9 @@ func (m *mentorTelegramReview) menu(ctx context.Context, user int64, card ...int
 }
 
 func (m *mentorTelegramReview) updateCard(ctx context.Context, chat, card int64, r mentorReceipt) error {
-	status := map[string]string{"approve": "Одобрена", "decline": "Отклонена", "return": "Возвращена на доработку"}[r.action]
+	status := map[string]string{"approve": "Одобрена", "decline": "Отклонена", telegramReturnAction: "Возвращена на доработку"}[r.action]
 	text := fmt.Sprintf("Анкета ментора\nСтатус: %s\nРешение принял(а): %s\nКогда: %s МСК", status, r.staff, r.when.In(time.FixedZone("MSK", 3*3600)).Format("02.01.2006 15:04:05"))
-	if r.action == "return" {
+	if r.action == telegramReturnAction {
 		text += "\nКомментарий: " + r.note
 	}
 	text += "\n\n" + m.site + "/admin/mentors/" + r.id
@@ -216,12 +220,12 @@ func (m *mentorTelegramReview) queue(ctx context.Context, u telegrammoderation.U
 	var keys []string
 	for rows.Next() {
 		var id, v string
-		if err = rows.Scan(&id, &v); err != nil {
+		if err := rows.Scan(&id, &v); err != nil {
 			return true, err
 		}
 		keys = append(keys, id+"|"+v)
 	}
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return true, err
 	}
 	rows.Close()
@@ -229,7 +233,7 @@ func (m *mentorTelegramReview) queue(ctx context.Context, u telegrammoderation.U
 		return true, m.reply(ctx, u.ChatID, "Нет анкет на проверке.")
 	}
 	for _, key := range keys {
-		if err = m.bot.Notify(ctx, u.UserID, key, 30*time.Minute); err != nil {
+		if err := m.bot.Notify(ctx, u.UserID, key, 30*time.Minute); err != nil {
 			return true, err
 		}
 	}
@@ -248,7 +252,7 @@ func (m *mentorTelegramReview) callback(ctx context.Context, cb *telegramVacancy
 	if !ok || (action != "a" && action != "d" && action != "r") {
 		return nil
 	}
-	u := telegrammoderation.Update{UserID: cb.From.ID, ChatID: cb.Message.Chat.ID, Private: cb.Message.Chat.Type == "private"}
+	u := telegrammoderation.Update{UserID: cb.From.ID, ChatID: cb.Message.Chat.ID, Private: cb.Message.Chat.Type == telegramPrivateChat}
 	var r mentorReceipt
 	err := m.bot.Callback(context.WithValue(ctx, mentorReceiptKey{}, &r), u, key)
 	text := "Решение сохранено."
@@ -268,7 +272,7 @@ func (m *mentorTelegramReview) callback(ctx context.Context, cb *telegramVacancy
 	var sent struct {
 		ID int64 `json:"message_id"`
 	}
-	if err = m.poller.telegramCallResult(ctx, "sendMessage", map[string]any{"chat_id": u.ChatID, "text": "Напишите причину возврата анкеты. Ответьте на это сообщение; /cancel отменит ввод.", "reply_markup": map[string]any{"force_reply": true}}, &sent); err != nil {
+	if err := m.poller.telegramCallResult(ctx, "sendMessage", map[string]any{"chat_id": u.ChatID, "text": "Напишите причину возврата анкеты. Ответьте на это сообщение; /cancel отменит ввод.", "reply_markup": map[string]any{"force_reply": true}}, &sent); err != nil {
 		return err
 	}
 	if sent.ID <= 0 {
@@ -278,8 +282,9 @@ func (m *mentorTelegramReview) callback(ctx context.Context, cb *telegramVacancy
 	return nil
 }
 
+//nolint:gocyclo // Scope private navigation and dispatch it in one place.
 func (m *mentorTelegramReview) navigate(ctx context.Context, cb *telegramVacancyCallback) error {
-	if cb.ID == "" || cb.Message.Chat.Type != "private" || cb.From.ID != cb.Message.Chat.ID || m.staff[cb.From.ID] == "" {
+	if cb.ID == "" || cb.Message.Chat.Type != telegramPrivateChat || cb.From.ID != cb.Message.Chat.ID || m.staff[cb.From.ID] == "" {
 		return nil
 	}
 	if _, ok, err := m.Authorized(ctx, cb.From.ID); err != nil || !ok {

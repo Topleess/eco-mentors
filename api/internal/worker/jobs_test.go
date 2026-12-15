@@ -21,13 +21,14 @@ import (
 
 // fakeRepo is an in-memory JobsRepository with error injection.
 type fakeRepo struct {
-	deliverySent       map[string]bool
-	mentors            map[string]*JobMentor
-	deletedMentors     map[string]*JobMentor
-	requests           map[string]*JobRequest
-	requestsWithMentor map[string]*JobRequest
-	moderators         map[string]*JobModerator
-	reviews            map[string]*JobReview
+	deliverySent        map[string]bool
+	mentors             map[string]*JobMentor
+	deletedMentors      map[string]*JobMentor
+	requests            map[string]*JobRequest
+	requestsWithMentor  map[string]*JobRequest
+	moderators          map[string]*JobModerator
+	staffEmailRecipient string
+	reviews             map[string]*JobReview
 
 	duplicates int
 
@@ -214,6 +215,10 @@ func (f *fakeRepo) GetJobModeratorByID(_ context.Context, moderatorID string) (*
 		return &copied, nil
 	}
 	return nil, nil
+}
+
+func (f *fakeRepo) ClaimStaffEmailConfirmation(context.Context, string, []byte) (string, error) {
+	return f.staffEmailRecipient, nil
 }
 
 func (f *fakeRepo) FindCurrentModeratorLoginJob(ctx context.Context, id, address, _ string) (string, bool, error) {

@@ -11,7 +11,7 @@ export default function Footer(): JSX.Element {
   return (
     <footer className="mt-auto bg-brand-navy" data-section="footer">
       <div className="flex flex-col gap-4 px-5 py-6 xl:flex-row xl:items-center xl:justify-between sm:px-8 sm:py-10 lg:px-16">
-        <Link href="/" aria-label="eco-mentors" className="shrink-0 text-white">
+        <Link href="/" aria-label="eco-mentors" className="w-fit shrink-0 rounded-field bg-white px-2 py-1">
           <BrandLogo />
         </Link>
         <nav className="flex flex-wrap gap-x-6 gap-y-2">
