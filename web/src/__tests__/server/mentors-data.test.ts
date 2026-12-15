@@ -138,6 +138,10 @@ describe('mentors-data', () => {
   })
 
   describe('getOneMentorBySlug', () => {
+    it('does not expose inactive profiles by slug', async () => {
+      mockClient.getOneMentorBySlug.mockResolvedValue({ ...mockMentorList[0], status: 'inactive' })
+      await expect(getOneMentorBySlug('john-doe')).resolves.toBeNull()
+    })
     it('returns mentor by slug', async () => {
       mockClient.getOneMentorBySlug.mockResolvedValue(mockMentorList[0])
 
