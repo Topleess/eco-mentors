@@ -53,7 +53,7 @@ func Initialize(cfg Config) error {
 	// Configure logging with rotation in production
 	if cfg.Environment == "production" && cfg.LogDir != "" {
 		// Ensure log directory exists
-		if mkdirErr := os.MkdirAll(cfg.LogDir, 0o755); mkdirErr != nil {
+		if mkdirErr := os.MkdirAll(cfg.LogDir, 0o750); mkdirErr != nil {
 			return fmt.Errorf("failed to create log directory: %w", mkdirErr)
 		}
 
