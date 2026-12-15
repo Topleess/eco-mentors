@@ -53,7 +53,7 @@ Database-backed API tests require a **separate disposable test database**, not t
 
 ## Optional Telegram vacancy intake
 
-Intake is disabled by default. A single bot may both read and publish in the test channel; add it as an administrator and use the numeric negative channel ID for both settings. Do not use the bot with another polling consumer; long polling cannot coexist with a webhook. The importer only recognizes posts containing one of the supported Russian section headings with section content (`Какие задачи ждут?`, `Кто идеальный кандидат?`, `Что предлагают?`); other posts are skipped. Drafts require review.
+Intake is disabled by default. A single bot may both read and publish in the test channel; add it as an administrator and use the numeric negative channel ID for both settings. Do not use the bot with another polling consumer; long polling cannot coexist with a webhook. The importer recognizes the original Russian question headings or, for copied text, a company and at least two populated sections headed `Обязанности`, `Требования`, or `Условия`. In the copied format, put `Компания: …` on the line after the title and use `Источник: https://…` to preserve an explicit source link. All imports create drafts for review; a redelivered post does not create another draft.
 
 Publication and intake serialize around sending and recognizing posts. If a send result is unknown, its reservation remains without a message ID and recognized posts in the shared channel pause without advancing the offset. Because older reservations do not record a channel, any unresolved reservation blocks recognized intake on the shared channel. An operator must investigate Telegram and reconcile the reservation before intake resumes; do not blindly retry the send or delete an ambiguous reservation, since either could cause a duplicate or self-import. Telegram updates may expire while intake is paused.
 
@@ -66,5 +66,9 @@ TELEGRAM_VACANCY_INTAKE_CHAT_ID=-1000000000000
 TELEGRAM_VACANCY_BOT_TOKEN='your-test-bot-token'
 TELEGRAM_VACANCY_CHAT_ID=-1000000000000
 ```
+
+### Optional private draft review
+
+Set `TELEGRAM_VACANCY_REVIEWER_IDS` to a comma-separated list of positively verified numeric Telegram user IDs. Leave it unset to keep command and callback processing disabled. Each reviewer must first open the bot and send `/start`. On a newly imported draft the bot privately sends a text excerpt and buttons. «Редактировать» sends the authenticated admin page URL; on a localhost test stand open it on the computer running the stand. «Опубликовать» publishes only on the site, only for a complete draft from the configured intake channel and only if its version is still current. Use `/drafts` after edits or if a notification did not arrive; notification delivery is best effort. There is no Telegram delete action. Keep outbound Telegram publication disabled while testing this flow.
 
 Restart with `PATH=/Applications/Docker.app/Contents/Resources/bin:$PATH ./infra/local/start.sh backend`; it rebuilds the API and applies migrations before starting. Telegram only supplies updates retained for the bot; this is not a historical channel backfill. Offsets are stored in the local database, and retry resumes after the last committed update; already-imported posts are deduplicated. A failed import is retried and blocks later updates until corrected. The API logs a generic retry warning without content or credentials. To disable, set the enabled flag to `false` and restart. Never use a real channel or credentials in automated tests.

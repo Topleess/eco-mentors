@@ -63,6 +63,7 @@ func (unlimitedResends) Allow(string) bool { return true }
 // MentorConfirmationService handles the public email-confirmation
 // endpoints of the draft-status registration workflow.
 type MentorConfirmationService struct {
+	OnPending     func(context.Context, string)
 	mentorRepo    MentorConfirmationRepository
 	config        *config.Config
 	httpClient    httpclient.Client
@@ -146,6 +147,13 @@ func (s *MentorConfirmationService) ConfirmEmail(ctx context.Context, token stri
 	// The mentor-confirmed worker job sends the "application in review"
 	// email to the mentor and the new-mentor notification to moderators.
 	trigger.CallAsync(ctx, s.config.EventTriggers.MentorConfirmedTriggerURL(), mentor.MentorID, s.config.Worker.AuthToken, s.httpClient)
+	if s.OnPending != nil {
+		go func() {
+			notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 12*time.Second)
+			defer cancel()
+			s.OnPending(notifyCtx, mentor.MentorID)
+		}()
+	}
 
 	s.track(ctx, mentor.MentorID, mentorStatusPending, "success")
 	logger.Info("Mentor email confirmed",

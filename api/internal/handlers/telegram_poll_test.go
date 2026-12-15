@@ -24,6 +24,7 @@ func TestTelegramPollRecognizesOnlyVacancyChannelPosts(t *testing.T) {
 		{`{"channel_post":{"message_id":1,"chat":{"id":-1002,"type":"channel"},"text":"Analyst\nКакие задачи ждут?\nWork"}}`, false},
 		{`{"channel_post":{"message_id":1,"chat":{"id":-1001,"type":"channel"},"from":{"is_bot":true},"text":"Analyst\nКакие задачи ждут?\nWork"}}`, false},
 		{`{"channel_post":{"message_id":1,"chat":{"id":-1001,"type":"channel"},"text":"Hello everyone"}}`, false},
+		{`{"channel_post":{"message_id":1,"chat":{"id":-1001,"type":"channel"},"text":"Конкурс проектов\nУсловия:\nПодать заявку до понедельника."}}`, false},
 		{`{"message":{"message_id":1,"chat":{"id":-1001,"type":"channel"},"text":"Какие задачи ждут?"}}`, false},
 	}
 	for _, tc := range cases {

@@ -320,6 +320,10 @@ func main() { //nolint:gocyclo
 	intakeCtx, stopIntake := context.WithCancel(context.Background())
 	intakeDone := make(chan struct{})
 	if intake != nil {
+		if err := intake.EnableDraftReview(os.Getenv("TELEGRAM_VACANCY_REVIEWER_IDS"), cfg.Server.BaseURL); err != nil {
+			logger.Fatal("Invalid Telegram vacancy review configuration")
+		}
+		intake.OnReviewError = func() { logger.Warn("Telegram vacancy review notification not confirmed") }
 		outboundChat := os.Getenv("TELEGRAM_VACANCY_CHAT_ID")
 		if outboundChat != "" {
 			var parseErr error
@@ -329,16 +333,8 @@ func main() { //nolint:gocyclo
 			}
 		}
 		intake.OnRetry = func() { logger.Warn("Telegram intake failed; retrying") }
-		go func() {
-			defer close(intakeDone)
-			if err := intake.Run(intakeCtx); err != nil {
-				logger.Error("Telegram intake stopped; check configuration and database")
-			}
-		}()
-	} else {
-		close(intakeDone)
 	}
-	defer func() { stopIntake(); <-intakeDone }()
+	defer stopIntake()
 
 	// NOTE: Database migrations are now run separately via the migrate command
 	// Run migrations before starting the app: ./migrate or docker-compose run migrate
@@ -443,6 +439,19 @@ func main() { //nolint:gocyclo
 	adminRequestsService := services.NewAdminRequestsService(clientRequestRepo, analyticsTracker)
 	migrationIntentService := services.NewMigrationIntentService(migrationIntentRepo, cfg, httpClient, analyticsTracker)
 	mentorConfirmationService := services.NewMentorConfirmationService(mentorRepo, cfg, httpClient, analyticsTracker, confirmResendRateLimiter)
+	if intake != nil {
+		if err := intake.EnableMentorReview(os.Getenv("TELEGRAM_MENTOR_REVIEW_STAFF"), cfg.Server.BaseURL, adminMentorsService.NotifyTelegramModeration); err != nil {
+			logger.Fatal("Invalid Telegram mentor review configuration")
+		}
+		mentorConfirmationService.OnPending = intake.NotifyMentorPending
+		go func() {
+			defer close(intakeDone)
+			if err := intake.Run(intakeCtx); err != nil {
+				logger.Error("Telegram intake stopped; check configuration and database")
+			}
+		}()
+		defer func() { stopIntake(); <-intakeDone }()
+	}
 	usernameService := services.NewUsernameService(mentorRepo, analyticsTracker)
 
 	// Initialize handlers

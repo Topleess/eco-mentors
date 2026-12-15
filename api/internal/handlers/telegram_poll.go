@@ -20,7 +20,9 @@ import (
 )
 
 type telegramUpdate struct {
-	UpdateID    int64 `json:"update_id"`
+	UpdateID    int64                    `json:"update_id"`
+	Callback    *telegramVacancyCallback `json:"callback_query"`
+	Message     *telegramPrivateMessage  `json:"message"`
 	ChannelPost *struct {
 		telegramImportMessage
 		From *struct {
@@ -34,8 +36,7 @@ func (u telegramUpdate) recognized(channel int64) bool {
 	if m == nil || m.Chat.ID != channel || m.MessageID <= 0 || (m.From != nil && m.From.IsBot) {
 		return false
 	}
-	v := parser.Parse(m.Message)
-	return v.Heading != "" && (v.Tasks != "" || v.Requirements != "" || v.Benefits != "")
+	return parser.Parse(m.Message).LooksLikeVacancy()
 }
 
 type TelegramPoller struct {
@@ -46,6 +47,11 @@ type TelegramPoller struct {
 	Client            *http.Client
 	BaseURL           string
 	OnRetry           func()
+	OnReviewError     func()
+	reviewers         map[int64]bool
+	reviewSite        string
+	mentorReview      *mentorTelegramReview
+	vacancyEdits      map[int64]vacancyEditPrompt
 }
 
 // Run holds a database advisory lock for the bot's entire lifetime. Only a
@@ -99,6 +105,9 @@ func (p *TelegramPoller) pollOnce(ctx context.Context, key string) error {
 	}
 	endpoint := strings.TrimRight(base, "/") + "/bot" + p.Token + "/getUpdates"
 	values := url.Values{"offset": {strconv.FormatInt(offset, 10)}, "timeout": {"25"}, "allowed_updates": {`["channel_post"]`}}
+	if len(p.reviewers) > 0 || p.mentorReview != nil {
+		values.Set("allowed_updates", `["channel_post","message","callback_query"]`)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(values.Encode()))
 	if err != nil {
 		return errors.New("invalid Telegram endpoint")
@@ -135,6 +144,30 @@ func (p *TelegramPoller) pollOnce(ctx context.Context, key string) error {
 				return err
 			}
 		}
+		if len(p.reviewers) > 0 || p.mentorReview != nil {
+			var reviewErr error
+			if u.Callback != nil {
+				if p.mentorReview != nil && strings.HasPrefix(u.Callback.Data, "nav:") {
+					reviewErr = p.mentorReview.navigate(ctx, u.Callback)
+				} else if p.mentorReview != nil && strings.HasPrefix(u.Callback.Data, "tm:") {
+					reviewErr = p.mentorReview.callback(ctx, u.Callback)
+				} else {
+					reviewErr = p.reviewCallback(ctx, u.Callback)
+				}
+			} else if u.Message != nil {
+				handled, err := p.vacancyFieldReply(ctx, u.Message)
+				reviewErr = err
+				if !handled && p.mentorReview != nil {
+					handled, reviewErr = p.mentorReview.message(ctx, u.Message)
+				}
+				if !handled {
+					reviewErr = p.reviewMessage(ctx, u.Message)
+				}
+			}
+			if reviewErr != nil && p.OnReviewError != nil {
+				p.OnReviewError()
+			}
+		}
 		offset = u.UpdateID + 1
 		if _, err = p.Pool.Exec(ctx, `INSERT INTO telegram_vacancy_offsets(bot_key,next_update_id) VALUES($1,$2) ON CONFLICT(bot_key) DO UPDATE SET next_update_id=GREATEST(telegram_vacancy_offsets.next_update_id,EXCLUDED.next_update_id)`, key, offset); err != nil {
 			return err
@@ -147,7 +180,10 @@ func (p *TelegramPoller) pollOnce(ctx context.Context, key string) error {
 // reservations have unknown message IDs; never advance past a possible match.
 func (p *TelegramPoller) processRecognized(ctx context.Context, u telegramUpdate) error {
 	if p.OutboundChannelID != p.ChannelID {
-		_, _, err := importTelegramMessage(ctx, p.Pool, u.ChannelPost.telegramImportMessage)
+		id, created, err := importTelegramMessage(ctx, p.Pool, u.ChannelPost.telegramImportMessage)
+		if err == nil && created {
+			p.notifyDraft(ctx, id)
+		}
 		return err
 	}
 	tx, err := p.Pool.Begin(ctx)
@@ -165,12 +201,20 @@ func (p *TelegramPoller) processRecognized(ctx context.Context, u telegramUpdate
 	if !own && pending {
 		return errors.New("Telegram intake paused: publication result unknown") //nolint:staticcheck // Preserve existing error text.
 	}
+	var id string
+	var created bool
 	if !own {
-		if _, _, err = importTelegramMessageTx(ctx, tx, u.ChannelPost.telegramImportMessage); err != nil {
+		if id, created, err = importTelegramMessageTx(ctx, tx, u.ChannelPost.telegramImportMessage); err != nil {
 			return err
 		}
 	}
-	return tx.Commit(ctx)
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	if created {
+		p.notifyDraft(ctx, id)
+	}
+	return nil
 }
 
 // TelegramPollerFromEnv is intentionally opt-in; errors never include credentials.

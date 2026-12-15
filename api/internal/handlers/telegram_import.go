@@ -96,6 +96,7 @@ func importTelegramMessageTx(ctx context.Context, tx pgx.Tx, m telegramImportMes
 		lines := func(s string) []string {
 			out := []string{}
 			for _, line := range strings.Split(s, "\n") {
+				line = telegramSiteText(line)
 				if strings.TrimSpace(line) != "" {
 					out = append(out, line)
 				}
@@ -113,7 +114,7 @@ func importTelegramMessageTx(ctx context.Context, tx pgx.Tx, m telegramImportMes
 				return "", false, err
 			}
 		}
-		payload, _ := json.Marshal(gin.H{"title": parsed.Title, "company": parsed.Company, "workFormat": parsed.WorkFormat, "experience": "", "employment": parsed.Employment, "salary": salary, "description": parsed.Introduction, "responsibilities": lines(parsed.Tasks), "requirements": lines(parsed.Requirements), "conditions": lines(parsed.Benefits), "provenance": "manual", "reviewRequired": true}) //nolint:errcheck // Payload contains only JSON-compatible values.
+		payload, _ := json.Marshal(gin.H{"title": telegramSiteText(parsed.Title), "company": telegramSiteText(parsed.Company), "workFormat": parsed.WorkFormat, "experience": "", "employment": parsed.Employment, "salary": salary, "description": telegramSiteText(parsed.Introduction), "responsibilities": lines(parsed.Tasks), "requirements": lines(parsed.Requirements), "conditions": lines(parsed.Benefits), "provenance": "manual", "reviewRequired": true}) //nolint:errcheck // Payload contains only JSON-compatible values.
 		err = tx.QueryRow(ctx, "INSERT INTO vacancies (slug, industry_id, city_id, status, payload) VALUES ('telegram-' || gen_random_uuid()::text,NULL,$2,'draft',$1) RETURNING id", payload, cityID).Scan(&id)
 		if err == nil {
 			photos := parsed.PhotoFileIDs

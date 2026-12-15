@@ -6,6 +6,7 @@ export const editorMessages = {
   reparseSalary: { ru: 'Зарплата', en: 'Salary' },
   telegramTitle: { ru: 'Публикация в Telegram', en: 'Telegram publication' },
   telegramPreview: { ru: 'Предпросмотр для Telegram', en: 'Preview for Telegram' },
+  telegramOptIn: { ru: 'Также опубликовать в Telegram', en: 'Also publish in Telegram' },
   telegramConfirm: { ru: 'Подтвердить публикацию в Telegram', en: 'Confirm Telegram publication' },
   telegramDirty: { ru: 'Сохраните изменения перед предпросмотром.', en: 'Save changes before previewing.' },
   telegramMissingTitle: { ru: 'Для предпросмотра заполните и сохраните поле «Название вакансии».', en: 'To preview, fill in and save the Job title field.' },

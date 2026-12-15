@@ -6,11 +6,13 @@ import type { Vacancy } from '@/features/vacancies/model'
 export function TelegramPublish({ vacancy, dirty, onBusy }: { vacancy: Vacancy; dirty: boolean; onBusy: (busy: boolean) => void }): JSX.Element {
   const { t } = useTranslation(editorMessages)
   const [preview, setPreview] = useState<{ text: string; version: number } | null>(null)
+  const [sendToTelegram, setSendToTelegram] = useState(false)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<'previewError' | 'missingTitle' | 'missingCompany' | 'missingBoth' | 'notFound' | 'unconfigured' | 'publishError' | 'success' | null>(null)
-  useEffect(() => { setPreview(null); setResult(null) }, [dirty, vacancy.id, vacancy.version])
+  useEffect(() => { setPreview(null); setResult(null); setSendToTelegram(false) }, [dirty, vacancy.id, vacancy.version, vacancy.status])
   const run = async (action: 'preview' | 'publish') => {
-    if (busy || dirty || (action === 'publish' && (!preview || vacancy.status !== 'published'))) return
+    if (busy || dirty || (action === 'publish' && (!sendToTelegram || !preview || vacancy.status !== 'published'))) return
+    setSendToTelegram(false)
     if (action === 'preview' && (!vacancy.title.trim() || !vacancy.company.trim())) {
       setPreview(null)
       setResult(!vacancy.title.trim() && !vacancy.company.trim() ? 'missingBoth' : !vacancy.title.trim() ? 'missingTitle' : 'missingCompany')
@@ -45,6 +47,15 @@ export function TelegramPublish({ vacancy, dirty, onBusy }: { vacancy: Vacancy; 
     {dirty && <p>{t('telegramDirty')}</p>}
     {result && <p role={result === 'success' ? 'status' : 'alert'}>{t(result === 'success' ? 'telegramSuccess' : result === 'previewError' ? 'telegramUnavailable' : result === 'missingTitle' ? 'telegramMissingTitle' : result === 'missingCompany' ? 'telegramMissingCompany' : result === 'missingBoth' ? 'telegramMissingBoth' : result === 'notFound' ? 'telegramNotFound' : result === 'unconfigured' ? 'telegramUnconfigured' : 'telegramFailed')}</p>}
     <button className="button-secondary min-h-11" type="button" disabled={dirty || busy} onClick={() => { void run('preview') }}>{t('telegramPreview')}</button>
-    {!dirty && preview && <><p className="whitespace-pre-wrap break-words">{preview.text}</p>{vacancy.status === 'published' && <button className="button min-h-11" type="button" disabled={busy} onClick={() => { void run('publish') }}>{t('telegramConfirm')}</button>}</>}
+    {!dirty && preview && <>
+      <p className="whitespace-pre-wrap break-words">{preview.text}</p>
+      {vacancy.status === 'published' && <>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={sendToTelegram} disabled={busy} onChange={(event) => setSendToTelegram(event.target.checked)} className="h-5 w-5 shrink-0 rounded border-line text-brand-cobalt accent-brand-cobalt" />
+          {t('telegramOptIn')}
+        </label>
+        <button className="button min-h-11" type="button" disabled={busy || !sendToTelegram} onClick={() => { void run('publish') }}>{t('telegramConfirm')}</button>
+      </>}
+    </>}
   </section>
 }

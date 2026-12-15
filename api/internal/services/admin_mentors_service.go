@@ -635,12 +635,21 @@ func buildProfileUpdates(
 }
 
 func (s *AdminMentorsService) triggerModerationAction(ctx context.Context, action string, session *models.AdminSession, mentorID string) {
+	s.sendModerationEvent(ctx, action, session.ModeratorID, string(session.Role), mentorID)
+}
+
+// NotifyTelegramModeration is used only after a strict pending transition commits.
+func (s *AdminMentorsService) NotifyTelegramModeration(ctx context.Context, action, staff, role, mentorID string) {
+	s.sendModerationEvent(ctx, action, staff, role, mentorID)
+}
+
+func (s *AdminMentorsService) sendModerationEvent(ctx context.Context, action, staff, role, mentorID string) {
 	payload := models.AdminModerationTriggerPayload{
 		Type:        "mentor_moderation",
 		MentorID:    mentorID,
 		Action:      action,
-		ModeratorID: session.ModeratorID,
-		Role:        string(session.Role),
+		ModeratorID: staff,
+		Role:        role,
 	}
 	trigger.CallAsyncWithPayload(ctx, s.config.EventTriggers.MentorModerationTriggerURL, payload, s.config.Worker.AuthToken, s.httpClient)
 }

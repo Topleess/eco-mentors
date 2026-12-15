@@ -3,6 +3,7 @@ package parser
 
 import (
 	"errors"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -30,11 +31,56 @@ type Vacancy struct {
 	Title, Company, Introduction, WorkFormat, Employment                          string
 	PhotoFileIDs                                                                  []string
 	SalaryMin, SalaryMax                                                          *int64
+	channelTemplate                                                               bool
+}
+
+const workFormatHybrid = "hybrid"
+
+// LooksLikeVacancy keeps generic headings such as «Условия» from importing unrelated posts.
+func (v Vacancy) LooksLikeVacancy() bool {
+	sections := 0
+	for _, text := range []string{v.Tasks, v.Requirements, v.Benefits} {
+		if text != "" {
+			sections++
+		}
+	}
+	return v.Heading != "" && ((v.channelTemplate && sections > 0) || (v.Company != "" && sections >= 2))
+}
+
+func sectionHeading(line string) (section string, channelTemplate bool) {
+	switch {
+	case strings.Contains(line, "Какие задачи ждут?"):
+		return "tasks", true
+	case strings.Contains(line, "Кто идеальный кандидат?"):
+		return "requirements", true
+	case strings.Contains(line, "Что предлагают?"):
+		return "benefits", true
+	}
+	switch strings.ToLower(strings.TrimSpace(strings.TrimSuffix(line, ":"))) {
+	case "обязанности":
+		return "tasks", false
+	case "требования":
+		return "requirements", false
+	case "условия":
+		return "benefits", false
+	}
+	return "", false
+}
+
+func explicitSource(line string) string {
+	if !strings.HasPrefix(strings.ToLower(line), "источник:") {
+		return ""
+	}
+	raw := strings.TrimSpace(strings.SplitN(line, ":", 2)[1])
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
+		return ""
+	}
+	return raw
 }
 
 // Parse never infers a city or salary from unlabelled prose.
-const workFormatHybrid = "hybrid"
-
+//
 //nolint:gocyclo // Parsing keeps ordered heuristics together.
 func Parse(m Message) Vacancy {
 	text, entities := m.Text, m.Entities
@@ -55,15 +101,20 @@ func Parse(m Message) Vacancy {
 			}
 			continue
 		}
-		switch {
-		case strings.Contains(s, "Какие задачи ждут?"):
-			section = "tasks"
+		if next, channelTemplate := sectionHeading(s); next != "" {
+			section = next
+			v.channelTemplate = v.channelTemplate || channelTemplate
 			continue
-		case strings.Contains(s, "Кто идеальный кандидат?"):
-			section = "requirements"
-			continue
-		case strings.Contains(s, "Что предлагают?"):
-			section = "benefits"
+		}
+		if section == "" && len(intro) == 0 && strings.HasPrefix(strings.ToLower(s), "компания:") {
+			if company := strings.TrimSpace(strings.SplitN(s, ":", 2)[1]); company != "" && v.Company == "" {
+				v.Company = company
+				continue
+			}
+		}
+		if source := explicitSource(s); source != "" {
+			v.SourceURL = source
+			section = "done"
 			continue
 		}
 		clean := strings.TrimSpace(strings.TrimLeft(s, "▫✔🖼️ "))
@@ -110,7 +161,7 @@ func Parse(m Message) Vacancy {
 		v.Employment = "partTime"
 	}
 	for _, e := range entities {
-		if e.Type == "text_link" && e.URL != "" && validRange(text, e.Offset, e.Length) {
+		if v.SourceURL == "" && e.Type == "text_link" && e.URL != "" && validRange(text, e.Offset, e.Length) {
 			v.SourceURL = e.URL
 			break
 		}

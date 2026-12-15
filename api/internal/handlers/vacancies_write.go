@@ -44,33 +44,12 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	if v.Provenance == "" {
 		v.Provenance = "manual"
 	}
-	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && len([]rune(v.Title)) <= 200 && len([]rune(v.Company)) <= 200 && oneOf(v.Status, "draft", vacancyPublishedStatus, "archived") && (v.Status == "draft" && v.WorkFormat == "" || oneOf(v.WorkFormat, "remote", "hybrid", "office")) && (v.Status == "draft" && v.Experience == "" || oneOf(v.Experience, "none", "junior", "middle", "senior", "years3to6", "years6plus")) && (v.Status == "draft" && v.Employment == "" || oneOf(v.Employment, "fullTime", "partTime", "internship")) && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!update || v.Version > 0)
 	v.SourceURL = strings.TrimSpace(v.SourceURL)
 	if !validVacancySourceURL(v.SourceURL) {
 		c.JSON(400, gin.H{"error": "Invalid public vacancy link", "code": "invalid_vacancy_source_url"})
 		return
 	}
-	if v.Status != "draft" {
-		valid = valid && strings.TrimSpace(v.Title) != "" && strings.TrimSpace(v.Company) != "" && v.IndustryID != "" && v.CityID != ""
-	}
-	if v.Status == vacancyPublishedStatus {
-		valid = valid && strings.TrimSpace(v.Description) != ""
-	}
-	if v.Salary != nil {
-		s := v.Salary
-		valid = valid && s.Currency == "RUB" && (s.Min != nil || s.Max != nil) && (s.Min == nil || *s.Min >= 0) && (s.Max == nil || *s.Max >= 0) && (s.Min == nil || s.Max == nil || *s.Min <= *s.Max)
-	}
-	for _, list := range [][]string{v.Responsibilities, v.Requirements, v.Conditions} {
-		if len(list) > 100 {
-			valid = false
-		}
-		for _, line := range list {
-			if strings.TrimSpace(line) == "" || len([]rune(line)) > 2000 {
-				valid = false
-			}
-		}
-	}
-	if !valid {
+	if !validVacancyFields(v, update) {
 		c.JSON(400, gin.H{"error": "Invalid vacancy fields"})
 		return
 	}
@@ -166,6 +145,31 @@ func vacancySave(c *gin.Context, pool *pgxpool.Pool, update bool) { //nolint:goc
 	}
 	c.JSON(code, gin.H{"vacancy": b})
 }
+func validVacancyFields(v vacancyWrite, requireVersion bool) bool {
+	valid := vacancySlug.MatchString(v.Slug) && len(v.Slug) <= 100 && len([]rune(v.Title)) <= 200 && len([]rune(v.Company)) <= 200 && oneOf(v.Status, "draft", vacancyPublishedStatus, "archived") && (v.Status == "draft" && v.WorkFormat == "" || oneOf(v.WorkFormat, "remote", "hybrid", "office")) && (v.Status == "draft" && v.Experience == "" || oneOf(v.Experience, "none", "junior", "middle", "senior", "years3to6", "years6plus")) && (v.Status == "draft" && v.Employment == "" || oneOf(v.Employment, "fullTime", "partTime", "internship")) && oneOf(v.Provenance, "synthetic", "manual") && len([]rune(v.Description)) <= 30000 && (!requireVersion || v.Version > 0)
+	if v.Status != "draft" {
+		valid = valid && strings.TrimSpace(v.Title) != "" && strings.TrimSpace(v.Company) != "" && v.IndustryID != "" && v.CityID != ""
+	}
+	if v.Status == vacancyPublishedStatus {
+		valid = valid && strings.TrimSpace(v.Description) != ""
+	}
+	if v.Salary != nil {
+		s := v.Salary
+		valid = valid && s.Currency == "RUB" && (s.Min != nil || s.Max != nil) && (s.Min == nil || *s.Min >= 0) && (s.Max == nil || *s.Max >= 0) && (s.Min == nil || s.Max == nil || *s.Min <= *s.Max)
+	}
+	for _, list := range [][]string{v.Responsibilities, v.Requirements, v.Conditions} {
+		if len(list) > 100 {
+			valid = false
+		}
+		for _, line := range list {
+			if strings.TrimSpace(line) == "" || len([]rune(line)) > 2000 {
+				valid = false
+			}
+		}
+	}
+	return valid
+}
+
 func oneOf(value string, choices ...string) bool {
 	for _, v := range choices {
 		if value == v {
