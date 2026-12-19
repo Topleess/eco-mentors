@@ -3,18 +3,12 @@ import { messages, translateFormError } from '@/i18n/messages/forms'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import classNames from 'classnames'
-import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import Turnstile, { type CaptchaInstance as TurnstileInstance } from '@/components/forms/Captcha'
 import TextareaAutosize from 'react-textarea-autosize'
 import { GENERIC_SUBMIT_ERROR } from '@/lib/upstream-error'
+import type { ContactMentorRequest } from '@/types'
 
-interface ContactFormData {
-  email: string
-  name: string
-  intro: string
-  experience?: string
-  contact: string
-  captchaToken: string
-}
+export type ContactFormData = Pick<ContactMentorRequest, 'email' | 'name' | 'intro' | 'captchaToken'> & { notes: string }
 
 interface ContactMentorFormProps {
   isLoading: boolean
@@ -27,6 +21,10 @@ interface ContactMentorFormProps {
 }
 
 const INTRO_MAX_LENGTH = 4000
+export function contactRequestText(intro: string, notes: string): string {
+  const additionalText = notes.trim()
+  return additionalText ? `${intro}\n\n${additionalText}` : intro
+}
 
 /** Inline field error: danger dot icon + message, slides in (design 03). */
 function FieldError({ children }: { children: ReactNode }): JSX.Element {
@@ -52,7 +50,7 @@ function FieldLabel({
 }): JSX.Element {
   const { t } = useTranslation(messages)
   return (
-    <label htmlFor={htmlFor} className="text-[13px] font-semibold text-ink">
+    <label htmlFor={htmlFor} className="field-label">
       {children}
       {required ? (
         <span className="text-danger"> *</span>
@@ -77,10 +75,10 @@ export default function ContactMentorForm({
     setValue,
     watch,
     formState: { errors, submitCount },
-  } = useForm<ContactFormData>()
+  } = useForm<ContactFormData>({ defaultValues: { intro: '', notes: '' } })
 
   const requiredText = t('required')
-  const introValue = watch('intro') || ''
+  const requestLength = contactRequestText(watch('intro'), watch('notes')).length
 
   // Error shake: re-trigger the ±3px shake on every failed submit attempt
   // (motion spec: shake ±3px ×2, 200ms; message slides down).
@@ -160,8 +158,9 @@ export default function ContactMentorForm({
         <FieldLabel htmlFor="intro" required>{' '}{t('contactTopic')}{' '}</FieldLabel>
 
         <TextareaAutosize
-          {...register('intro', { required: true, maxLength: INTRO_MAX_LENGTH, minLength: 10 })}
+          {...register('intro', { required: true, maxLength: INTRO_MAX_LENGTH, minLength: 10, deps: 'notes' })}
           id="intro"
+          aria-required="true"
           aria-invalid={Boolean(errors.intro)}
           className={classNames(fieldClass(Boolean(errors.intro)), 'leading-relaxed')}
           minRows={4}
@@ -175,44 +174,28 @@ export default function ContactMentorForm({
           <FieldError>{' '}{t('characterLimitPrefix')}{' '}{INTRO_MAX_LENGTH}{' '}{t('characterLimitSuffix')}{' '}</FieldError>
         )}
 
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-xs text-ink-soft">{' '}{t('contactTopicHint')}{' '}</span>
-          <span className="meta-mono flex-none text-ink-mute">
-            {introValue.length}/{INTRO_MAX_LENGTH}
-          </span>
-        </div>
+        <span className="text-xs text-ink-soft">{' '}{t('contactTopicHint')}{' '}</span>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="experience">{' '}{t('menteeLevel')}{' '}</FieldLabel>
-
-        <select {...register('experience')} id="experience" className="field">
-          <option></option>
-          <option value="Junior">{t('levelJunior')}</option>
-          <option value="Middle">{t('levelMiddle')}</option>
-          <option value="Senior">{t('levelSenior')}</option>
-          <option value="Manager">{t('levelManager')}</option>
-          <option value="Manager of managers">{t('levelManagerOfManagers')}</option>
-          <option value="C-level">{t('levelCLevel')}</option>
-        </select>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="contact">{' '}{t('contactDetails')}{' '}</FieldLabel>
-
-        <input
-          type="text"
-          {...register('contact', { maxLength: 100 })}
-          id="contact"
-          aria-invalid={Boolean(errors.contact)}
-          className={fieldClass(Boolean(errors.contact))}
+        <FieldLabel htmlFor="notes">{t('contactNotes')}</FieldLabel>
+        <TextareaAutosize
+          {...register('notes', {
+            validate: (notes, { intro }) => intro.length > INTRO_MAX_LENGTH || contactRequestText(intro, notes).length <= INTRO_MAX_LENGTH,
+          })}
+          id="notes"
+          aria-invalid={Boolean(errors.notes)}
+          aria-describedby="request-character-count"
+          className={classNames(fieldClass(Boolean(errors.notes)), 'leading-relaxed')}
+          minRows={2}
         />
-
-        {errors.contact?.type === 'maxLength' && (
-          <FieldError>{' '}{t('contactMaxLength')}{' '}</FieldError>
+        {errors.notes && (
+          <FieldError>{t('contactCombinedLimit', { count: INTRO_MAX_LENGTH })}</FieldError>
         )}
-
-        <span className="text-xs text-ink-soft">{' '}{t('contactDetailsHint')}{' '}</span>
+        <div id="request-character-count" className="flex items-baseline justify-between gap-3">
+          <span className="text-xs text-ink-soft">{t('contactTotalLength')}</span>
+          <span className="meta-mono flex-none text-ink-mute">{requestLength}/{INTRO_MAX_LENGTH}</span>
+        </div>
       </div>
 
       <input type="hidden" {...register('captchaToken', { required: true })} id="captchaToken" />

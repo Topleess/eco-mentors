@@ -4,7 +4,7 @@ import { ALL_TAGS, TAG_PAGES, tagBySlug } from '@/config/tags'
 // URL-clean, never colliding with the legacy getmentor.dev numeric-slug
 // redirect (next.config.js), and round-trippable back to a tag.
 describe('TAG_PAGES', () => {
-  const slugs = ALL_TAGS.map((tag) => TAG_PAGES[tag].slug)
+  const slugs = Object.values(TAG_PAGES).map(({ slug }) => slug)
 
   it('has a unique slug per tag', () => {
     expect(new Set(slugs).size).toBe(slugs.length)

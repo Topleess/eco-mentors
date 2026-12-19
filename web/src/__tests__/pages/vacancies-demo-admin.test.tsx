@@ -33,7 +33,8 @@ it('filters administrative statuses with no public links for unpublished entries
   const user = userEvent.setup()
   render(<I18nProvider locale="ru"><Page /></I18nProvider>)
   await screen.findByRole('table')
-  await user.selectOptions(screen.getByLabelText('Статус'), 'draft')
+  await user.click(screen.getByRole('button', { name: 'Статус' }))
+  await user.click(screen.getByRole('option', { name: 'Черновик' }))
   expect(screen.getAllByRole('article')).toHaveLength(2)
   expect(screen.getByRole('status')).toHaveTextContent('Найдено: 2')
   expect(screen.getByRole('link', { name: 'Аналитик возобновляемой энергетики' })).toHaveAttribute('href', '/admin/vacancies/demo-vacancy-10')
@@ -51,6 +52,7 @@ it('filters administrative statuses with no public links for unpublished entries
 it('translates administrator controls into English', async () => {
   render(<I18nProvider locale="en"><Page /></I18nProvider>)
   expect(screen.getByLabelText('Status')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Status' }))
   expect(screen.getByRole('option', { name: 'Draft' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'New vacancy' })).toBeInTheDocument()
   await screen.findByRole('table')
@@ -67,4 +69,11 @@ it.each(['anonymous', 'moderator', 'loading'])('does not expose records to %s', 
   expect(screen.getByTestId('noindex')).toBeInTheDocument()
   if (kind === 'loading') expect(mockRouter.replace).not.toHaveBeenCalled()
   else await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(kind === 'anonymous' ? '/admin/login' : '/admin/mentors/pending'))
+})
+
+it('marks employer submissions in the review queue without exposing their contact there', async () => {
+  ;(loadAdminVacancies as jest.Mock).mockResolvedValue([{ ...vacancyFixtures[0], status: 'draft', privateContact: 'private@example.org' }])
+  render(<I18nProvider locale="ru"><Page /></I18nProvider>)
+  expect(await screen.findByText('Заявка работодателя')).toBeInTheDocument()
+  expect(screen.queryByText('private@example.org')).not.toBeInTheDocument()
 })

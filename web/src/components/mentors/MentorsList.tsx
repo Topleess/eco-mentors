@@ -4,9 +4,9 @@ import classNames from 'classnames'
 import { useEffect, useRef, useState } from 'react'
 import { imageLoader, updatedAtToVersion } from '@/lib/image-loader'
 import { mentorInitialsClass, mentorPastelGradClass } from '@/lib/mentor-pastel'
-import { fixedAmount, isFree, parsePrice } from '@/lib/price'
 import analytics from '@/lib/analytics'
 import { useTranslation } from '@/i18n'
+import { displayExperienceRange } from '@/i18n/labels'
 import { messages } from '@/i18n/messages/catalog'
 import type { MentorCardItem } from '@/types'
 
@@ -21,10 +21,6 @@ const ENTRANCE_CARD_COUNT = 12
 /** Stagger between entrance cards. */
 const ENTRANCE_STAGGER_MS = 40
 
-/** '2-5' -> '2–5Y EXP', '10+' -> '10+Y EXP' (meta row, Plex Mono CAPS). */
-export function formatExperience(experience: string): string {
-  return `${experience.replace(/-/g, '–').toUpperCase()}Y EXP`
-}
 
 /** Two-letter initials for the no-photo fallback ("Ingrid Johansson" -> "IJ"). */
 function initials(name: string): string {
@@ -32,37 +28,6 @@ function initials(name: string): string {
   const letters =
     parts.length >= 2 ? parts[0].charAt(0) + parts[1].charAt(0) : (parts[0] ?? '').slice(0, 2)
   return letters.toUpperCase()
-}
-
-/**
- * Stored price -> card meta: FREE (mint ink) / $N (navy) / NEGOTIABLE
- * (stays ink-mute). Classification comes from lib/price, the same place the
- * byPrice buckets read.
- */
-function PriceMeta({ price }: { price: string }): JSX.Element {
-  const { t } = useTranslation(messages)
-  if (isFree(price)) {
-    return <span className="text-mint-ink">{t('free')}</span>
-  }
-
-  const amount = fixedAmount(price)
-  if (amount !== null) {
-    // The canonical spelling, NOT toLocaleString: the profile page, the
-    // contact recap and the confirmation email all render the stored "$1000",
-    // and a card that says "$1,000" while the page it links to says "$1000"
-    // reads as two different prices. One spelling everywhere.
-    return <span className="text-brand-navy">${amount}</span>
-  }
-
-  if (parsePrice(price)?.kind === 'negotiable') {
-    return <span>{t('negotiable')}</span>
-  }
-
-  // Predates the grammar, so mentors_price_chk makes this unreachable for
-  // stored data. Render it verbatim rather than as NEGOTIABLE: claiming a
-  // mentor is open to negotiating when they wrote something else is worse than
-  // showing an odd string.
-  return <span>{price}</span>
 }
 
 function MentorCard({
@@ -76,10 +41,7 @@ function MentorCard({
   /** 0-based stagger slot for the first-mount rise-in, or null for none. */
   entranceIndex: number | null
 }): JSX.Element {
-  // Photos are keyed by slug in object storage and the API payload carries
-  // no explicit photo URL (uploading one is part of registration), so the
-  // card always attempts the slug-based image and falls back to initials
-  // when it doesn't exist (migrated/edge-case profiles).
+  // Attempt the photo and fall back to initials for mentors without one.
   const [photoFailed, setPhotoFailed] = useState(false)
   const photoSrc = photoFailed
     ? null
@@ -100,7 +62,6 @@ function MentorCard({
       mentor_slug: mentor.slug,
       position,
       has_photo: !photoFailed,
-      // Absent photoStyle renders as the frame treatment (see photo block).
       photo_style: mentor.photoStyle ?? 'frame',
       is_new: mentor.isNew,
       sessions_count: sessions,
@@ -123,10 +84,7 @@ function MentorCard({
           : undefined
       }
     >
-      {/* Photo block: pastel gradient + one of three states (design 10 —
-          hero cut-out / fallback A arch tile / fallback B initials).
-
-          The photos stay alt="" DELIBERATELY: they sit inside the card's
+      {/* The photos stay alt="" deliberately: they sit inside the card's
           link, which already carries the name, role and workplace as text,
           so descriptive alt would be concatenated into the link's accessible
           name and announce every card twice. The same image on the profile
@@ -136,32 +94,21 @@ function MentorCard({
         className={classNames(
           'relative h-[140px] sm:h-[200px]',
           mentorPastelGradClass(mentor.slug),
-          photoSrc && mentor.photoStyle !== 'hero' && 'flex items-end justify-center',
           !photoSrc && 'flex items-center justify-center'
         )}
       >
-        {photoSrc && mentor.photoStyle === 'hero' && (
-          <Image
-            src={photoSrc}
-            alt=""
-            width={170}
-            height={180}
-            unoptimized
-            onError={() => setPhotoFailed(true)}
-            className="absolute bottom-0 left-1/2 h-[122px] w-[112px] -translate-x-1/2 object-cover object-top contrast-[1.03] transition-transform duration-180 mix-blend-multiply group-hover:scale-[1.03] sm:h-[180px] sm:w-[170px]"
-          />
-        )}
-
-        {photoSrc && mentor.photoStyle !== 'hero' && (
-          <Image
-            src={photoSrc}
-            alt=""
-            width={150}
-            height={160}
-            unoptimized
-            onError={() => setPhotoFailed(true)}
-            className="block h-[110px] w-[100px] rounded-t-panel border-[3px] border-b-0 border-white/75 object-cover object-[center_20%] transition-transform duration-180 group-hover:scale-[1.03] sm:h-[160px] sm:w-[150px]"
-          />
+        {photoSrc && (
+          <div className="absolute inset-0">
+            <Image
+              src={photoSrc}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 320px, 50vw"
+              unoptimized
+              onError={() => setPhotoFailed(true)}
+              style={{ objectFit: 'cover' }}
+            />
+          </div>
         )}
 
         {!photoSrc && (
@@ -197,7 +144,7 @@ function MentorCard({
         </div>
 
         <div className="meta-mono mt-2 text-[10px] text-ink-mute sm:mt-2.5 sm:text-[11px]">
-          {t('cardExperience', { experience: mentor.experience.replace(/-/g, '–').toUpperCase() })} · <PriceMeta price={mentor.price} />
+          {t('cardExperience', { experience: displayExperienceRange(mentor.experience).toUpperCase() })}
         </div>
       </div>
     </Link>

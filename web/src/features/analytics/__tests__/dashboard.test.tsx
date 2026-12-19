@@ -168,3 +168,12 @@ it('provides accessible raw numbers for charts and CSV export actions', async ()
   expect(within(table).getByText('3')).toBeInTheDocument()
   expect(screen.getAllByRole('button', { name: /Скачать CSV/ }).length).toBeGreaterThan(1)
 })
+
+it('makes the selected date preset visible and keeps export controls touch-sized', async () => {
+  show()
+  await screen.findByText('Umami не подключён')
+  const preset = screen.getByRole('button', { name: '30 дней' })
+  expect(preset).toHaveAttribute('aria-pressed', 'true')
+  expect(preset).toHaveClass('bg-surface', 'text-ink')
+  expect(screen.getAllByRole('button', { name: /Скачать CSV/ })[0]).toHaveClass('min-h-11')
+})

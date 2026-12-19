@@ -30,7 +30,7 @@ it('retains moderator restrictions after Russian localization', () => {
 it.each([
   ['analytics', 'Analytics', 'Data sources are not connected yet'],
   ['vacancies', 'Vacancies', 'The vacancies catalog is not connected yet'],
-  ['research', 'Research', 'The research catalog is not connected yet'],
+  ['research', 'Stay informed', 'The research catalog is not connected yet'],
 ] as const)('translates the %s section and honest empty state to English', (section, title, empty) => {
   render(<I18nProvider locale="en"><AdminSectionPage section={section} /></I18nProvider>)
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()

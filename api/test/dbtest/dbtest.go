@@ -26,6 +26,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -50,40 +51,64 @@ func Pool(t *testing.T) *pgxpool.Pool {
 		t.Skipf("%s is not set; skipping the Postgres-backed tests", URLEnv)
 	}
 
-	pool, err := pgxpool.New(context.Background(), dsn)
+	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		t.Fatalf("connect to %s: %v", URLEnv, err)
+		t.Fatalf("invalid %s: %v", URLEnv, err)
 	}
-	t.Cleanup(pool.Close)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
-	if err := pool.Ping(ctx); err != nil {
-		t.Fatalf("ping the test database: %v", err)
-	}
-	if err := ensureSchema(ctx, pool); err != nil {
+	return migratedPool(ctx, t, cfg)
+}
+
+func migratedPool(ctx context.Context, t *testing.T, cfg *pgxpool.Config) *pgxpool.Pool {
+	t.Helper()
+	pool := connectPool(ctx, t, cfg)
+	if err := ensureSchema(ctx, cfg.ConnConfig); err != nil {
 		t.Fatalf("apply migrations: %v", err)
 	}
-
 	return pool
 }
 
+func connectPool(ctx context.Context, t *testing.T, cfg *pgxpool.Config) *pgxpool.Pool {
+	t.Helper()
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatalf("connect to the test database: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	if err := pool.Ping(ctx); err != nil {
+		t.Fatalf("ping the test database: %v", err)
+	}
+	return pool
+}
+
+// Keep the advisory lock off the pool: closing this session also releases the
+// lock when the migration context has already expired.
+func lockSchema(ctx context.Context, cfg *pgx.ConnConfig) (*pgx.Conn, error) {
+	conn, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, int64(schemaLockKey)); err != nil {
+		closeSchemaConn(conn)
+		return nil, err
+	}
+	return conn, nil
+}
+
+func closeSchemaConn(conn *pgx.Conn) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = conn.Close(ctx) //nolint:errcheck // closing the socket releases the lock even if Terminate fails
+}
+
 // ensureSchema applies every migrations/*.up.sql in order, once per database.
-func ensureSchema(ctx context.Context, pool *pgxpool.Pool) error {
-	// One connection for the whole critical section: an advisory lock is held
-	// by the session that took it, so it must be released on the same conn.
-	conn, err := pool.Acquire(ctx)
+func ensureSchema(ctx context.Context, cfg *pgx.ConnConfig) error {
+	conn, err := lockSchema(ctx, cfg)
 	if err != nil {
 		return err
 	}
-	defer conn.Release()
-
-	if _, err = conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, int64(schemaLockKey)); err != nil {
-		return err
-	}
-	defer func() {
-		_, _ = conn.Exec(ctx, `SELECT pg_advisory_unlock($1)`, int64(schemaLockKey)) //nolint:errcheck // released with the connection anyway
-	}()
+	defer closeSchemaConn(conn)
 
 	// A database owned by cmd/migrate (the compose dev stack) is NEVER mutated
 	// here — only verified. The first version of this adoption seeded the
@@ -151,7 +176,7 @@ func ensureSchema(ctx context.Context, pool *pgxpool.Pool) error {
 // golang-migrate-managed database is at the checkout's newest migration. Tests
 // may READ such a database (the compose dev stack keeps it current), but the
 // moment it is behind, the fix belongs to cmd/migrate, not to this package.
-func verifyMigrateOwnedCurrent(ctx context.Context, conn *pgxpool.Conn, files []string) error {
+func verifyMigrateOwnedCurrent(ctx context.Context, conn *pgx.Conn, files []string) error {
 	var version int64
 	var dirty bool
 	if err := conn.QueryRow(ctx,
@@ -202,7 +227,7 @@ func newestFileVersion(files []string) (int64, error) {
 
 // applyIfPending runs one migration file unless dbtest_applied_migrations
 // already records it, and records it after a successful apply.
-func applyIfPending(ctx context.Context, conn *pgxpool.Conn, file string) error {
+func applyIfPending(ctx context.Context, conn *pgx.Conn, file string) error {
 	var applied bool
 	if err := conn.QueryRow(ctx,
 		`SELECT EXISTS (SELECT 1 FROM dbtest_applied_migrations WHERE filename = $1)`,

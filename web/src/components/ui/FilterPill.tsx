@@ -46,11 +46,11 @@ export function FilterPill({ label, value, options, onChange }: {
       <span className="truncate">{value ? selected?.label ?? label : label}</span>
       <svg width="9" height="6" viewBox="0 0 9 6" fill="none" aria-hidden="true" className={`shrink-0 transition-transform duration-120 ${open ? 'rotate-180' : ''}`}><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
     </button>
-    {open && <div id={panelId} style={{ left: panelLeft }} role="group" aria-label={label} className="absolute left-0 top-full z-20 mt-2 flex max-h-80 w-[min(300px,calc(100vw-40px))] max-w-[calc(100vw-40px)] animate-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-card border border-line bg-white p-2 shadow-dropdown">
+    {open && <div id={panelId} style={{ left: panelLeft }} role="group" aria-label={label} className="field-menu absolute left-0 top-full z-20 mt-1.5 flex max-h-80 w-[min(300px,calc(100vw-40px))] flex-col overscroll-contain motion-safe:animate-dropdown-in">
       {options.map(option => <button key={option.value} type="button" aria-pressed={value === option.value}
-        className={`flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-field px-3 py-[9px] text-left text-[13px] ${value === option.value ? 'bg-brand-cobalt font-semibold text-white' : 'font-medium text-ink hover:bg-surface'}`}
+        className={`field-menu-option shrink-0 ${value === option.value ? 'field-menu-option-selected' : ''}`}
         onClick={() => { onChange(option.value); setOpen(false); trigger.current?.focus() }}>
-        <span>{option.label}</span><span className={`font-mono text-[11px] font-medium ${value === option.value ? 'text-white/90' : 'text-ink-mute'}`}>{option.count}</span>
+        <span>{option.label}</span><span className={`font-mono text-[11px] font-medium ${value === option.value ? 'text-mint-ink' : 'text-ink-mute'}`}>{option.count}</span>
       </button>)}
     </div>}
   </div>

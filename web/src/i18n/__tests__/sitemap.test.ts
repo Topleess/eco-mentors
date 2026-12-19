@@ -14,6 +14,8 @@ it('lists both URL languages and declares reciprocal language alternates', async
   const xml = write.mock.calls[0][0] as string
   expect(xml).toContain(`<loc>${constants.BASE_URL}mentors</loc>`)
   expect(xml).toContain(`<loc>${constants.BASE_URL}en/mentors</loc>`)
+  expect(xml).toContain(`<loc>${constants.BASE_URL}disclaimer</loc>`)
+  expect(xml).toContain(`<loc>${constants.BASE_URL}en/disclaimer</loc>`)
   expect(xml).toContain('hreflang="ru"')
   expect(xml).toContain('hreflang="en"')
   expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"')

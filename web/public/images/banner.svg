@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#e7f4e8"/>
+  <circle cx="1040" cy="112" r="260" fill="#cce9d2"/>
+  <circle cx="1100" cy="590" r="275" fill="#b8dfc4"/>
+  <path d="M913 0C811 151 804 293 879 416s179 169 321 173" fill="none" stroke="#95cda8" stroke-width="2"/>
+  <rect x="88" y="92" width="82" height="8" rx="4" fill="#30845b"/>
+  <text x="84" y="290" fill="#153f30" font-family="sans-serif" font-size="103" font-weight="700" letter-spacing="-4">eco-mentors</text>
+  <text x="90" y="364" fill="#32634c" font-family="sans-serif" font-size="31">Сообщество наставников в сфере экологии</text>
+  <text x="90" y="405" fill="#32634c" font-family="sans-serif" font-size="31">и устойчивом развитии</text>
+  <path d="M91 454h126" stroke="#30845b" stroke-width="3" stroke-linecap="round"/>
+  <text x="90" y="514" fill="#32634c" font-family="sans-serif" font-size="22" letter-spacing="1">ОПЫТ · ПОДДЕРЖКА · РАЗВИТИЕ</text>
+</svg>

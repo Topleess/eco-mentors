@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/openmentor-io/openmentor/api/config"
+	"github.com/openmentor-io/openmentor/api/internal/staffemail"
 	"github.com/openmentor-io/openmentor/api/pkg/analytics"
 	"github.com/openmentor-io/openmentor/api/pkg/email"
 	"github.com/openmentor-io/openmentor/api/pkg/logger"
@@ -52,16 +53,19 @@ type EmailSender interface {
 
 // Handlers holds the dependencies of the ported job handlers.
 type Handlers struct {
-	repo            JobsRepository
-	email           EmailSender
-	tracker         analytics.Tracker
-	moderatorsEmail string
-	baseURL         string
+	repo             JobsRepository
+	email            EmailSender
+	tracker          analytics.Tracker
+	moderatorsEmail  string
+	baseURL          string
+	staffEmailOrigin string
 
 	// Cron job settings (stage 3, timer-triggered functions).
-	appEnv             string   // APP_ENV: drives the non-production gates
-	devEmailOverride   string   // DEV_EMAIL_OVERRIDE: unlocks the email jobs off production
-	highlightedMentors []string // HIGHLIGHTED_MENTORS ids pinned by randomize-sort-order
+	appEnv                     string // APP_ENV: drives the non-production gates
+	devEmailOverride           string // DEV_EMAIL_OVERRIDE: unlocks the email jobs off production
+	requestEmailLiveRecipients bool
+	requestEmailRetryEnabled   bool
+	highlightedMentors         []string // HIGHLIGHTED_MENTORS ids pinned by randomize-sort-order
 
 	// Profile purge (D70): WORKER_PROFILE_PURGE_CRON schedules the job,
 	// WORKER_PROFILE_PURGE_RETENTION_DAYS decides how long a deleted profile
@@ -97,15 +101,18 @@ func NewHandlers(repo JobsRepository, sender EmailSender, tracker analytics.Trac
 	}
 
 	return &Handlers{
-		repo:            repo,
-		email:           sender,
-		tracker:         tracker,
-		moderatorsEmail: moderatorsEmail,
-		baseURL:         baseURL,
+		repo:             repo,
+		email:            sender,
+		tracker:          tracker,
+		moderatorsEmail:  moderatorsEmail,
+		baseURL:          baseURL,
+		staffEmailOrigin: staffemail.SiteOrigin(cfg.Server.BaseURL),
 
-		appEnv:             cfg.Server.AppEnv,
-		devEmailOverride:   cfg.Email.DevEmailOverride,
-		highlightedMentors: parseHighlightedMentors(cfg.Worker.HighlightedMentors),
+		appEnv:                     cfg.Server.AppEnv,
+		devEmailOverride:           cfg.Email.DevEmailOverride,
+		requestEmailLiveRecipients: cfg.Worker.RequestEmailLiveRecipients,
+		requestEmailRetryEnabled:   cfg.Worker.RequestEmailRetryEnabled,
+		highlightedMentors:         parseHighlightedMentors(cfg.Worker.HighlightedMentors),
 
 		profilePurgeCron:          resolvePurgeCron(cfg.Worker.ProfilePurgeCron),
 		profilePurgeRetentionDays: resolvePurgeRetentionDays(cfg.Worker.ProfilePurgeRetentionDays),
@@ -173,6 +180,7 @@ func (s *Server) RegisterJobRoutes(h *Handlers) {
 	s.RegisterHandler("/moderator-login-email", h.ModeratorLoginEmail)
 	s.RegisterHandler("/mentor-moderation-action", h.MentorModerationAction)
 	s.RegisterHandler("/process-mentee-review", h.ProcessMenteeReview, "POST", "GET")
+	s.RegisterHandler("/request-accepted", h.RequestAccepted, "GET")
 	s.RegisterHandler("/request-process-finished", h.RequestProcessFinished, "GET")
 	s.RegisterHandler("/profile-migrated", h.ProfileMigrated)
 	// Profile deletion confirmations (D70), fired by the API for both the
@@ -183,6 +191,13 @@ func (s *Server) RegisterJobRoutes(h *Handlers) {
 
 // sendEmail sends one message, recording metrics and logging failures.
 func (h *Handlers) sendEmail(ctx context.Context, job string, msg email.Message) error {
+	// Shared brand and navigation URLs must use this deployment, not upstream.
+	props := make(map[string]interface{}, len(msg.Props)+1)
+	for key, value := range msg.Props {
+		props[key] = value
+	}
+	props["base_url"] = h.baseURL
+	msg.Props = props
 	if _, err := h.email.Send(ctx, msg); err != nil {
 		metrics.WorkerEmailSendsTotal.WithLabelValues(msg.TemplateName, "error").Inc()
 		logger.Error("Job email send failed",

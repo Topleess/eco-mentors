@@ -1,9 +1,23 @@
 import { ApiError } from '@/lib/admin-moderation-api'
 import type { DictionaryEntry, Vacancy, VacancyDictionaries, VacancyWrite } from '@/features/vacancies/model'
 
+export class VacancySourceLinkError extends ApiError {
+  constructor(public reason: 'sourceLinkInvalid' | 'sourceLinkNotSaved', status: number) {
+    super('Public vacancy link could not be saved', status)
+  }
+}
+
 async function request<T>(url: string, method = 'GET', value?: unknown): Promise<T> {
   const response = await fetch(url, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(value === undefined ? {} : { body: JSON.stringify(value) }) })
-  if (!response.ok) throw new ApiError('Vacancy request failed', response.status)
+  if (!response.ok) {
+    if (response.status === 400) {
+      const body: unknown = await response.json().catch(() => null)
+      if (body && typeof body === 'object' && 'code' in body && body.code === 'invalid_vacancy_source_url') {
+        throw new VacancySourceLinkError('sourceLinkInvalid', response.status)
+      }
+    }
+    throw new ApiError('Vacancy request failed', response.status)
+  }
   return response.json() as Promise<T>
 }
 export async function loadAdminVacancies(): Promise<Vacancy[]> { return (await request<{ vacancies: Vacancy[] }>('/api/admin/vacancies')).vacancies }
@@ -17,6 +31,7 @@ export async function saveVacancy(value: VacancyWrite, id?: string): Promise<Vac
   const { vacancy } = await request<{ vacancy: Vacancy }>(`/api/admin/vacancies${id ? `/${encodeURIComponent(id)}` : ''}`, id ? 'PUT' : 'POST', value)
   const verified = await loadVacancy(vacancy.id)
   if (verified.id !== vacancy.id || verified.version !== vacancy.version) throw new ApiError('Readback conflict', 409)
+  if ((verified.sourceUrl ?? '') !== (value.sourceUrl?.trim() ?? '')) throw new VacancySourceLinkError('sourceLinkNotSaved', 409)
   return verified
 }
 export type DictionaryWrite = Pick<DictionaryEntry, 'slug' | 'name' | 'active'> & { version?: number }

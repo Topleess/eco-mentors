@@ -80,7 +80,13 @@ type CronJobFunc func(ctx context.Context) (JobSummary, error)
 // all emails to a dev inbox. randomize-sort-order deliberately does NOT use
 // this gate (see its handler).
 func (h *Handlers) skipNonProduction() bool {
-	return h.appEnv != "production" && h.devEmailOverride == ""
+	return h.appEnv != "production" && strings.TrimSpace(h.devEmailOverride) == ""
+}
+
+// The live-recipient exception is restricted to request retry jobs and needs
+// both explicit switches, including for manual invocations.
+func (h *Handlers) skipRequestRetry() bool {
+	return h.skipNonProduction() && (!h.requestEmailRetryEnabled || !h.requestEmailLiveRecipients)
 }
 
 // requestsListOpen / requestsListClose are the exact <ul> markup the func's
@@ -106,11 +112,16 @@ func renderFragment(tpl *template.Template, data any) template.HTML {
 	return template.HTML(b.String())
 }
 
-// daysWording mirrors the func's staleness wording:
-// days === 1 ? '1 day' : `${days} days`.
+// daysWording formats elapsed days in Russian.
 func daysWording(days int) string {
-	if days == 1 {
-		return "1 day"
+	suffix := "дней"
+	if days%100 < 11 || days%100 > 14 {
+		switch days % 10 {
+		case 1:
+			suffix = "день"
+		case 2, 3, 4:
+			suffix = "дня"
+		}
 	}
-	return fmt.Sprintf("%d days", days)
+	return fmt.Sprintf("%d %s", days, suffix)
 }

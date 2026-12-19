@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FormSelect } from '@/components/forms/FormSelect'
 import { useRouter } from 'next/compat/router'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/common'
@@ -27,18 +28,16 @@ export default function LanguageSwitcher(): JSX.Element | null {
   }
 
   return (
-    <span className="inline-flex shrink-0 flex-col gap-1">
-      <select
-        aria-label={t('language')}
+    <div className="inline-flex shrink-0 flex-col gap-1">
+      <FormSelect
+        label={t('language')}
         value={locale}
         disabled={pending}
-        onChange={(event) => void changeLanguage(event.target.value as Locale)}
-        className="rounded-field border border-line bg-white py-2 pl-2 pr-7 text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand-cobalt"
-      >
-        <option value="ru" lang="ru">RU</option>
-        <option value="en" lang="en">EN</option>
-      </select>
+        onChange={(value) => void changeLanguage(value as Locale)}
+        options={[{ value: 'ru', label: 'RU' }, { value: 'en', label: 'EN' }]}
+        compact
+      />
       {error && <span role="alert" className="max-w-40 text-xs text-danger">{t('languageFailed')}</span>}
-    </span>
+    </div>
   )
 }

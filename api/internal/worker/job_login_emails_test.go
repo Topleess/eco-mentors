@@ -91,12 +91,15 @@ func TestMentorLoginEmailSendFailure(t *testing.T) {
 	assert.Equal(t, "email_send_failed", event.props["error_type"])
 }
 
+const (
+	testModeratorID = "a61b7f95-84cb-4750-9b4b-1c38927c5d1f"
+	validStaffJob   = `{"type":"admin_login","moderator_id":"` + testModeratorID + `","moderator_email":"alice@openmentor.io","login_url":"https://openmentor.io/admin/auth/callback?token=t"}`
+)
+
 func TestModeratorLoginEmailByID(t *testing.T) {
 	env := newJobsTestEnv()
-	env.repo.moderators["mod1"] = &JobModerator{ID: "mod1", Name: "Alice Admin", Email: "alice@openmentor.io"}
-
-	body := []byte(`{"type":"admin_login","moderator_id":"mod1","login_url":"https://openmentor.io/admin/auth/callback?token=t"}`)
-	w := env.do(http.MethodPost, "/jobs/moderator-login-email", body)
+	env.repo.moderators[testModeratorID] = &JobModerator{ID: testModeratorID, Name: "Alice Admin", Email: "alice@openmentor.io"}
+	w := env.do(http.MethodPost, "/jobs/moderator-login-email", []byte(validStaffJob))
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	require.Equal(t, []string{"mentor-login"}, env.sender.templates())
@@ -107,21 +110,17 @@ func TestModeratorLoginEmailByID(t *testing.T) {
 	event := env.tracker.last()
 	require.NotNil(t, event)
 	assert.Equal(t, analytics.EventAdminAuthLoginEmailSent, event.event)
-	assert.Equal(t, "moderator:mod1", event.distinctID)
+	assert.Equal(t, "moderator:"+testModeratorID, event.distinctID)
 	assert.Equal(t, "success", event.props["outcome"])
 }
 
-func TestModeratorLoginEmailByEmailWithDefaultName(t *testing.T) {
+func TestModeratorLoginEmailRejectsUnboundRecipient(t *testing.T) {
 	env := newJobsTestEnv()
-
-	body := []byte(`{"type":"admin_login","moderator_email":"mods@openmentor.io","login_url":"u"}`)
+	body := []byte(`{"type":"admin_login","moderator_email":"mods@openmentor.io","login_url":"https://openmentor.io/admin/auth/callback?token=t"}`)
 	w := env.do(http.MethodPost, "/jobs/moderator-login-email", body)
 
-	assert.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, []string{"mentor-login"}, env.sender.templates())
-	msg := env.sender.attempts[0]
-	assert.Equal(t, "mods@openmentor.io", msg.Recipient)
-	assert.Equal(t, "moderator", msg.Props["mentor_name"], "name defaults to 'moderator'")
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Empty(t, env.sender.attempts)
 }
 
 func TestModeratorLoginEmailInvalidAndMissing(t *testing.T) {
@@ -132,9 +131,10 @@ func TestModeratorLoginEmailInvalidAndMissing(t *testing.T) {
 		wantOutcome string
 	}{
 		{"wrong type", `{"type":"mentor_login","login_url":"u"}`, http.StatusBadRequest, "invalid_payload_type"},
-		{"missing login_url", `{"type":"admin_login","moderator_email":"a@b.c"}`, http.StatusBadRequest, "missing_login_url"},
-		{"moderator not found", `{"type":"admin_login","moderator_id":"ghost","login_url":"u"}`, http.StatusNotFound, "moderator_not_found"},
-		{"missing email", `{"type":"admin_login","login_url":"u"}`, http.StatusBadRequest, "missing_moderator_email"},
+		{"missing login_url", `{"type":"admin_login","moderator_id":"` + testModeratorID + `","moderator_email":"a@b.c"}`, http.StatusBadRequest, "invalid_payload"},
+		{"ambiguous token", `{"type":"admin_login","moderator_id":"` + testModeratorID + `","moderator_email":"a@b.c","login_url":"https://openmentor.io/admin/auth/callback?token=t&token=x"}`, http.StatusBadRequest, "invalid_payload"},
+		{"moderator not found", validStaffJob, http.StatusOK, "stale_login_job"},
+		{"missing email", `{"type":"admin_login","moderator_id":"` + testModeratorID + `","login_url":"https://openmentor.io/admin/auth/callback?token=t"}`, http.StatusBadRequest, "invalid_payload"},
 	}
 
 	for _, tt := range tests {
@@ -156,10 +156,9 @@ func TestModeratorLoginEmailInvalidAndMissing(t *testing.T) {
 
 func TestModeratorLoginEmailSendFailure(t *testing.T) {
 	env := newJobsTestEnv()
+	env.repo.moderators[testModeratorID] = &JobModerator{ID: testModeratorID, Email: "alice@openmentor.io"}
 	env.sender.failAll = true
-
-	body := []byte(`{"type":"admin_login","moderator_email":"mods@openmentor.io","login_url":"u"}`)
-	w := env.do(http.MethodPost, "/jobs/moderator-login-email", body)
+	w := env.do(http.MethodPost, "/jobs/moderator-login-email", []byte(validStaffJob))
 
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 

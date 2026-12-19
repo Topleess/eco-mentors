@@ -1,5 +1,5 @@
-import { translateLabel } from '@/i18n/labels'
 import { useTranslation } from '@/i18n'
+import { displayExperienceRange } from '@/i18n/labels'
 import { messages } from '@/i18n/messages/forms'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -14,8 +14,7 @@ import {
   NoIndexHead,
 } from '@/components'
 import MentorPortrait from '@/components/ui/MentorPortrait'
-import PriceBadge from '@/components/ui/PriceBadge'
-import { parsePrice } from '@/lib/price'
+import { contactRequestText, type ContactFormData } from '@/components/forms/ContactMentorForm'
 import { priceTierLabel } from '@/config/filters'
 import { getOneMentorBySlug } from '@/server/mentors-data'
 import analytics from '@/lib/analytics'
@@ -34,15 +33,6 @@ const RATE_LIMIT_CONFIG = {
 
 type ReadyStatus = '' | 'loading' | 'success' | 'error' | 'limit'
 type MentorContact = MentorBase & { calendarUrl?: string | null }
-
-interface ContactFormData {
-  email: string
-  name: string
-  intro: string
-  experience?: string
-  contact: string
-  captchaToken: string
-}
 
 const _getServerSideProps: GetServerSideProps<{ mentor: MentorContact; demoReadOnly: boolean }> = async (context) => {
   const slugParam = context.params?.slug
@@ -91,22 +81,13 @@ const _getServerSideProps: GetServerSideProps<{ mentor: MentorContact; demoReadO
 
 export const getServerSideProps = withSSRObservability(_getServerSideProps, 'mentor-contact')
 
-/** Small inline price for the recap card / mobile strip. */
-function RecapPrice({ price }: { price: string }): JSX.Element {
-  const kind = parsePrice(price)?.kind
-  if (kind === 'free' || kind === 'negotiable') {
-    return <PriceBadge price={price} />
-  }
-  return <span className="font-name text-[15px] font-bold text-brand-navy">{price}</span>
-}
-
 /** Desktop mentor recap card (design 03, right column). */
 function MentorRecapCard({ mentor }: { mentor: MentorContact }): JSX.Element {
   const { t } = useTranslation(messages)
   const metaLead =
     mentor.sessionsCount && mentor.sessionsCount > 0
       ? t('sessionCount', { count: mentor.sessionsCount })
-      : t('experienceYears', { years: mentor.experience })
+      : t('experienceYears', { years: displayExperienceRange(mentor.experience) })
 
   return (
     <div className="hidden w-[300px] flex-none overflow-hidden rounded-panel border border-line lg:block">
@@ -126,7 +107,6 @@ function MentorRecapCard({ mentor }: { mentor: MentorContact }): JSX.Element {
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <span className="meta-mono text-ink-mute">{metaLead}</span>
-          <RecapPrice price={mentor.price} />
         </div>
       </div>
     </div>
@@ -135,7 +115,6 @@ function MentorRecapCard({ mentor }: { mentor: MentorContact }): JSX.Element {
 
 /** Mobile mentor recap strip under the header (design 03 · 390). */
 function MentorRecapStrip({ mentor }: { mentor: MentorContact }): JSX.Element {
-  const { locale } = useTranslation(messages)
   return (
     <div className="flex items-center gap-3 border-b border-line bg-surface px-5 py-4 lg:hidden">
       <MentorPortrait
@@ -150,7 +129,7 @@ function MentorRecapStrip({ mentor }: { mentor: MentorContact }): JSX.Element {
       <div className="min-w-0">
         <div className="truncate font-name text-[15px] font-bold text-ink">{mentor.name}</div>
         <div className="truncate text-xs text-ink-soft">
-          {mentor.job} · {mentor.workplace} · {translateLabel(locale, mentor.price)}
+          {mentor.job} · {mentor.workplace}
         </div>
       </div>
     </div>
@@ -163,8 +142,9 @@ export default function OrderMentor({
 }: InferGetServerSidePropsType<typeof getServerSideProps>): JSX.Element {
   const { t } = useTranslation(messages)
   const [readyStatus, setReadyStatus] = useState<ReadyStatus>('')
-  const [formData, setFormData] = useState<ContactFormData | undefined>()
+  const [formData, setFormData] = useState<SuccessMessageProps['formData']>()
   const [submissionRequestId, setSubmissionRequestId] = useState<string | undefined>()
+  const [calendarUrl, setCalendarUrl] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string>()
 
   const today = new Date().toISOString().slice(0, 10)
@@ -236,19 +216,21 @@ export default function OrderMentor({
     analytics.event(analytics.events.MENTEE_CONTACT_SUBMITTED, {
       mentor_id: mentor.mentorId,
       mentor_slug: mentor.slug,
-      experience: data.experience,
-      has_contact: Boolean(data.contact),
       outcome: 'submitted',
     })
 
-    setFormData({ ...data })
+    const { name, email, intro, notes, captchaToken } = data
+    setFormData({ name, email, intro })
 
     // SECURITY: Call Next.js API route (proxy), which calls Go API on localhost
     // This keeps Go API private (localhost only), not exposed to public internet
     fetch('/api/contact-mentor', {
       method: 'POST',
       body: JSON.stringify({
-        ...data,
+        name,
+        email,
+        intro: contactRequestText(intro, notes),
+        captchaToken,
         mentorId: mentor.mentorId,
       }),
       headers: {
@@ -274,7 +256,9 @@ export default function OrderMentor({
         }
 
         setSubmissionRequestId(responseData.requestId)
-        mentor.calendarUrl = responseData.calendar_url
+        const safeCalendarUrl = safeHttpUrl(responseData.calendar_url)
+        const parsedCalendarUrl = safeCalendarUrl ? new URL(safeCalendarUrl) : null
+        setCalendarUrl(parsedCalendarUrl && !parsedCalendarUrl.username && !parsedCalendarUrl.password ? safeCalendarUrl : null)
         setReadyStatus('success')
         incrementRequestsPerDay()
         // SECURITY (P14): the requestId is deliberately NOT sent — it is the
@@ -319,7 +303,7 @@ export default function OrderMentor({
         )}
 
         {mentor.isVisible && readyStatus === 'success' && (
-          <SuccessMessage mentor={mentor} formData={formData} requestId={submissionRequestId} />
+          <SuccessMessage mentor={mentor} formData={formData} requestId={submissionRequestId} calendarUrl={calendarUrl} />
         )}
 
         {mentor.isVisible && readyStatus === 'limit' && <LimitMessage />}
@@ -360,14 +344,19 @@ export default function OrderMentor({
 
 interface SuccessMessageProps {
   mentor: MentorContact
-  formData?: ContactFormData
+  formData?: Pick<ContactFormData, 'name' | 'email' | 'intro'>
   requestId?: string
+  calendarUrl: string | null
 }
 
 /** Success state (design 03): open ring + mint node, CAPS header, CTAs. */
-function SuccessMessage({ mentor, formData, requestId }: SuccessMessageProps): JSX.Element {
+function SuccessMessage({ mentor, formData, requestId, calendarUrl }: SuccessMessageProps): JSX.Element {
   const { t } = useTranslation(messages)
   const firstName = mentor.name.split(' ')[0]
+  const parsedCalendar = calendarUrl ? new URL(calendarUrl) : null
+  const calendarHost = parsedCalendar?.protocol === 'https:' && !parsedCalendar.port && !parsedCalendar.username && !parsedCalendar.password
+    ? parsedCalendar.hostname
+    : ''
 
   return (
     <div className="flex flex-1 animate-rise-in flex-col items-center text-center">
@@ -406,13 +395,13 @@ function SuccessMessage({ mentor, formData, requestId }: SuccessMessageProps): J
         <Link href={'/mentor/' + mentor.slug} className="button-secondary">{' '}{t('backToProfile')}{' '}</Link>
       </div>
 
-      {mentor.calendarType !== 'none' && (
+      {calendarUrl && (
         <div className="mt-10 w-full max-w-screen-md">
           <p className="text-[15px] leading-relaxed text-ink-soft">{' '}{t('bookingHint')}{' '}</p>
 
-          {mentor.calendarType === 'calendly' ? (
+          {calendarHost === 'calendly.com' ? (
             <InlineWidget
-              url={mentor.calendarUrl ?? ''}
+              url={calendarUrl}
               prefill={{
                 name: formData?.name,
                 email: formData?.email,
@@ -421,19 +410,14 @@ function SuccessMessage({ mentor, formData, requestId }: SuccessMessageProps): J
                 },
               }}
             />
-          ) : mentor.calendarType === 'koalendar' ? (
-            <Koalendar url={mentor.calendarUrl ?? ''} />
-          ) : mentor.calendarType === 'calendlab' ? (
-            <CalendlabWidget url={mentor.calendarUrl ?? ''} />
-          ) : safeHttpUrl(mentor.calendarUrl) ? (
-            // SECURITY (M9): only render the link for a validated http(s) URL.
-            <a
-              className="button"
-              href={safeHttpUrl(mentor.calendarUrl) as string}
-              target="_blank"
-              rel="noreferrer"
-            >{' '}{t('bookSession')}{' '}</a>
+          ) : calendarHost === 'koalendar.com' ? (
+            <Koalendar url={calendarUrl} />
+          ) : calendarHost === 'calendlab.ru' ? (
+            <CalendlabWidget url={calendarUrl} />
           ) : null}
+          <a className="button" href={calendarUrl} target="_blank" rel="noreferrer">
+            {t('bookSession')}
+          </a>
         </div>
       )}
     </div>

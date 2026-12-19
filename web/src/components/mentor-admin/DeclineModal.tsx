@@ -1,4 +1,5 @@
 import { mentorMessage } from '@/components/mentor-admin/utils'
+import { FormSelect } from '@/components/forms/FormSelect'
 import { useTranslation } from '@/i18n'
 import { messages } from '@/i18n/messages/mentor'
 /**
@@ -33,7 +34,7 @@ export default function DeclineModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const modalRef = useRef<HTMLDivElement>(null)
-  const firstInputRef = useRef<HTMLSelectElement>(null)
+  const firstInputRef = useRef<HTMLButtonElement>(null)
 
   // Reset form when modal opens
   useEffect(() => {
@@ -41,15 +42,14 @@ export default function DeclineModal({
       setReason('')
       setComment('')
       setError(null)
-      // Focus first input when modal opens
-      setTimeout(() => firstInputRef.current?.focus(), 100)
+      firstInputRef.current?.focus()
     }
   }, [isOpen])
 
   // Handle escape key
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && isOpen && !isSubmitting) {
+      if (e.key === 'Escape' && !e.defaultPrevented && isOpen && !isSubmitting) {
         onClose()
       }
     }
@@ -90,7 +90,7 @@ export default function DeclineModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto"
+      className="fixed inset-0 z-[60] overflow-y-auto"
       aria-labelledby="decline-modal-title"
       role="dialog"
       aria-modal="true"
@@ -105,7 +105,7 @@ export default function DeclineModal({
       <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
         <div
           ref={modalRef}
-          className="relative w-full transform overflow-hidden rounded-panel bg-white text-left shadow-dropdown transition-all sm:my-8 sm:max-w-lg"
+          className="relative w-full rounded-panel bg-white text-left shadow-dropdown transition-all sm:my-8 sm:max-w-lg"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-line px-6 py-4">
@@ -140,21 +140,17 @@ export default function DeclineModal({
                 >
                   {t('declineReason')} <span className="text-danger">*</span>
                 </label>
-                <select
+                <FormSelect
                   id="decline-reason"
-                  ref={firstInputRef}
+                  label={t('declineReason')}
+                  triggerRef={firstInputRef}
                   value={reason}
-                  onChange={(e) => setReason(e.target.value as DeclineReasonValue)}
+                  onChange={(value) => setReason(value as DeclineReasonValue)}
                   disabled={isSubmitting}
-                  className="field"
-                >
-                  <option value="">{t('selectAReason')}</option>
-                  {DECLINE_REASONS.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {t(r.value)}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={t('selectAReason')}
+                  options={[{ value: '', label: t('selectAReason') }, ...DECLINE_REASONS.map((r) => ({ value: r.value, label: t(r.value) }))]}
+                  inline
+                />
               </div>
 
               {/* Comment textarea */}

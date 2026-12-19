@@ -5,12 +5,23 @@ import ContactMentorForm from '@/components/forms/ContactMentorForm'
 
 jest.mock('@marsidev/react-turnstile', () => ({ Turnstile: () => null }))
 
-it('renders Russian contact labels and validation while keeping experience values canonical', async () => {
+it('renders Russian contact labels and validation', async () => {
   render(<I18nProvider locale="ru"><ContactMentorForm isLoading={false} isError={false} onSubmit={jest.fn()} /></I18nProvider>)
-  expect(screen.getByLabelText(/Ваше полное имя/)).toBeInTheDocument()
-  expect(screen.getByRole('option', { name: 'Руководитель руководителей' })).toHaveValue('Manager of managers')
+  expect(screen.getByLabelText(/Имя и фамилия/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос' }))
   expect((await screen.findAllByText('Это поле обязательно.')).length).toBeGreaterThan(0)
+})
+
+it('asks for a topic and outcome, with a separate optional textarea and no extra contact field', () => {
+  const { container } = render(<I18nProvider locale="ru"><ContactMentorForm isLoading={false} isError={false} onSubmit={jest.fn()} /></I18nProvider>)
+  expect(screen.getByRole('textbox', { name: /Что бы вы хотели обсудить \(тема\) и какой результат ожидаете\?/ })).toBeInTheDocument()
+  const notes = screen.getByRole('textbox', { name: /Если есть ещё что-то важное — напишите здесь.*необязательно/i })
+  expect(notes.tagName).toBe('TEXTAREA')
+  expect(notes).not.toBeRequired()
+  expect(screen.queryByText(/Как ментору с вами связаться/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Как вы оцениваете свой уровень/)).not.toBeInTheDocument()
+  expect(container.querySelector('[name="contact"], [name="experience"]')).toBeNull()
+  expect(container.querySelector('input[type="email"]')).toBeInTheDocument()
 })
 
 it('translates known submission errors without replacing unknown upstream details', () => {

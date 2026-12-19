@@ -17,6 +17,7 @@ export const messages = {
     ru: { one: '{count} ВСТРЕЧА', few: '{count} ВСТРЕЧИ', many: '{count} ВСТРЕЧ', other: '{count} ВСТРЕЧИ' },
   },
   allMentors: { en: 'All mentors', ru: 'Все менторы' },
+  wholeDirection: { en: 'Entire field', ru: 'Всё направление' },
   experience: { en: 'Experience', ru: 'Опыт' },
   price: { en: 'Price', ru: 'Цена' },
 } satisfies Messages

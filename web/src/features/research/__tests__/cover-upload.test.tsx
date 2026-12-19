@@ -140,7 +140,7 @@ it('preserves a new unsaved article across failure, retry and locale switch', as
   await waitFor(() =>
     expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining(cover)),
   )
-  expect(screen.getByText('Сохраните исследование, чтобы применить обложку')).toBeInTheDocument()
+  expect(screen.getByText('Сохраните публикацию, чтобы применить обложку')).toBeInTheDocument()
   expect(save).not.toHaveBeenCalled()
 })
 it('disables file picker, replace and remove during article save', async () => {
@@ -190,7 +190,7 @@ it('uploads a computer file into the draft without saving the article and locks 
     }),
   )
   expect(screen.getByLabelText('Title')).toHaveValue('My draft')
-  expect(screen.getByText('Save the research to apply the cover')).toBeInTheDocument()
+  expect(screen.getByText('Save the publication to apply the cover')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() =>
     expect(save).toHaveBeenCalledWith(

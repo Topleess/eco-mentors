@@ -7,7 +7,7 @@
 # a floating tag keeps resolving to whatever digest is already local, so the
 # binary can silently keep shipping stdlib advisories that a newer 1.26.x fixed.
 # Bump together with the `go` directive in go.mod.
-FROM golang:1.26.5-alpine AS builder
+FROM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS builder
 WORKDIR /app
 
 # Install build dependencies
@@ -52,7 +52,7 @@ RUN groupadd -g 1001 appgroup && \
     useradd -u 1001 -g appgroup -m -s /bin/bash appuser
 
 # Create necessary directories
-RUN mkdir -p /app/logs && \
+RUN install -d -m 0750 /app/logs && \
     chown -R appuser:appgroup /app
 
 # Copy Go binaries from builder

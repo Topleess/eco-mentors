@@ -15,7 +15,7 @@ it('links administrators to the new sections and marks the current page', () => 
   for (const [label, href] of [
     ['Analytics', '/admin/analytics'],
     ['Vacancies', '/admin/vacancies'],
-    ['Research', '/admin/research'],
+    ['Stay informed', '/admin/research'],
   ]) {
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
   }
@@ -29,5 +29,5 @@ it('does not offer internal administrator sections to moderators', () => {
   expect(screen.getByRole('link', { name: 'Pending' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Analytics' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Vacancies' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Research' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Stay informed' })).not.toBeInTheDocument()
 })

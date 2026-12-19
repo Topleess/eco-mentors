@@ -182,6 +182,7 @@ export function redactPathIds(value: string): string {
  * keeps the token out of the DOM; this is the backstop for when someone forgets.
  */
 const REVIEW_TOKEN = /(^|[^A-Za-z0-9_-])rvw_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g
+const STAFF_EMAIL_CODE = /sec_[0-9a-fA-F]{64}/g
 
 /** Removes review capability tokens wherever they appear in a string. */
 export function redactReviewTokens(value: string): string {
@@ -199,7 +200,7 @@ export function redactReviewTokens(value: string): string {
  * bare id under an innocent key stays readable.
  */
 export function redactFreeText(value: string): string {
-  return redactReviewTokens(redactPathIds(redactQueryValues(value)))
+  return redactReviewTokens(redactPathIds(redactQueryValues(value))).replace(STAFF_EMAIL_CODE, REDACTED)
 }
 
 /**

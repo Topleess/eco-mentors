@@ -1,16 +1,17 @@
 import type { Messages } from '@/i18n/core'
 export const messages = {
   title: {
-    ru: 'Исследования',
-    en: 'Research',
+    ru: 'Будь в теме',
+    en: 'Stay informed',
   },
+  description: { ru: 'Ежемесячные обзоры рынка труда и новости ЭкоЛаборатории.', en: 'Monthly labour market reviews and EcoLab news.' },
   back: {
-    ru: 'Все исследования',
-    en: 'All research',
+    ru: 'Все публикации',
+    en: 'All publications',
   },
   search: {
-    ru: 'Поиск исследований',
-    en: 'Search research',
+    ru: 'Поиск публикаций',
+    en: 'Search publications',
   },
   category: {
     ru: 'Категория',
@@ -25,8 +26,8 @@ export const messages = {
     en: 'All',
   },
   empty: {
-    ru: 'Исследований не найдено',
-    en: 'No research found',
+    ru: 'Публикаций не найдено',
+    en: 'No publications found',
   },
   sample: {
     ru: 'Учебный пример на русском языке. Не реальные результаты исследования.',
@@ -49,8 +50,8 @@ export const messages = {
     en: 'Key findings',
   },
   citation: {
-    ru: 'Как цитировать',
-    en: 'Citation',
+    ru: 'Источник / как цитировать',
+    en: 'Source / citation',
   },
   share: {
     ru: 'Поделиться',
@@ -77,12 +78,12 @@ export const messages = {
     en: 'min read',
   },
   new: {
-    ru: 'Создать исследование',
-    en: 'New research',
+    ru: 'Создать публикацию',
+    en: 'New publication',
   },
   edit: {
-    ru: 'Редактор исследования',
-    en: 'Research editor',
+    ru: 'Редактор публикации',
+    en: 'Publication editor',
   },
   save: {
     ru: 'Сохранить',
@@ -222,5 +223,5 @@ export const messages = {
   coverPreview: { ru: 'Предпросмотр обложки', en: 'Cover preview' },
   coverUpload: { ru: 'Загрузить обложку', en: 'Upload cover' },
   coverUploading: { ru: 'Загрузка обложки…', en: 'Uploading cover…' },
-  coverSaveHint: { ru: 'Сохраните исследование, чтобы применить обложку', en: 'Save the research to apply the cover' },
+  coverSaveHint: { ru: 'Сохраните публикацию, чтобы применить обложку', en: 'Save the publication to apply the cover' },
 } satisfies Messages

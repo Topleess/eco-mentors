@@ -47,11 +47,16 @@ describe('ContactMentorForm', () => {
   it('renders all required form fields', () => {
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
 
-    expect(screen.getByLabelText(/Your email/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Your full name/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/What would you like to talk about/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/How can your mentor reach you/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/How would you rate your level/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Email address/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/First and last name/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/What topic would you like to discuss/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/How can your mentor reach you/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/If there is anything else important.*optional/i)).not.toBeRequired()
+  })
+
+  it('does not suggest agreeing on a price', () => {
+    render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+    expect(screen.queryByText(/agree on format and price/i)).not.toBeInTheDocument()
   })
 
   it('renders submit button', () => {
@@ -120,118 +125,40 @@ describe('ContactMentorForm', () => {
     expect(mockOnSubmit).not.toHaveBeenCalled()
   })
 
-  it('renders experience level dropdown with options', () => {
-    render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
-
-    const select = screen.getByLabelText(/How would you rate your level/i)
-    expect(select).toBeInTheDocument()
-
-    // Check some options exist
-    expect(screen.getByRole('option', { name: 'Junior' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Middle' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Senior' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'C-level' })).toBeInTheDocument()
-  })
-
   it('renders the turnstile captcha component', () => {
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
 
     expect(screen.getByTestId('turnstile')).toBeInTheDocument()
   })
 
-  it('allows selecting experience level', async () => {
-    const user = userEvent.setup()
+  it('validates the combined request length and lets the user correct it', async () => {
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
+    const topic = screen.getByLabelText(/What topic would you like to discuss/i)
+    const notes = screen.getByLabelText(/If there is anything else important/i)
+    const submit = screen.getByRole('button', { name: /Send request/i })
+    fireEvent.change(screen.getByLabelText(/Email address/i), { target: { value: 'test@example.com' } })
+    fireEvent.change(screen.getByLabelText(/First and last name/i), { target: { value: 'John Doe' } })
+    fireEvent.change(topic, { target: { value: 'a'.repeat(3997) } })
+    fireEvent.change(notes, { target: { value: 'bc' } })
+    fireEvent.click(screen.getByTestId('turnstile'))
+    fireEvent.click(submit)
 
-    const select = screen.getByLabelText(/How would you rate your level/i)
-    await user.selectOptions(select, 'Senior')
-
-    expect(select).toHaveValue('Senior')
-  })
-
-  it('submits form with valid data', async () => {
-    const user = userEvent.setup()
-    render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
-
-    // Fill all required fields
-    await user.type(screen.getByLabelText(/Your email/i), 'test@example.com')
-    await user.type(screen.getByLabelText(/Your full name/i), 'John Doe')
-    await user.type(
-      screen.getByLabelText(/What would you like to talk about/i),
-      'I need help with my career development in tech industry.'
-    )
-    await user.type(screen.getByLabelText(/How can your mentor reach you/i), '@johndoe')
-
-    // Complete the captcha
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('turnstile'))
-    })
-
-    // Submit form
-    const submitButton = screen.getByRole('button', { name: /Send request/i })
+    expect(await screen.findByText(/up to 4000 characters in total/i)).toBeInTheDocument()
+    expect(mockOnSubmit).not.toHaveBeenCalled()
 
     await act(async () => {
-      fireEvent.click(submitButton)
+      fireEvent.change(topic, { target: { value: 'a'.repeat(3996) } })
+      fireEvent.click(submit)
     })
-
-    await waitFor(() => {
-      expect(mockOnSubmit).toHaveBeenCalledTimes(1)
-    })
-
-    expect(mockOnSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        email: 'test@example.com',
-        name: 'John Doe',
-        intro: 'I need help with my career development in tech industry.',
-        contact: '@johndoe',
-        captchaToken: 'mock-turnstile-token',
-      }),
-      expect.anything() // react-hook-form passes event as second arg
-    )
-  })
-
-  it('submits form without contact details (optional field)', async () => {
-    const user = userEvent.setup()
-    render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
-
-    // Fill all required fields, leave the contact field empty
-    await user.type(screen.getByLabelText(/Your email/i), 'test@example.com')
-    await user.type(screen.getByLabelText(/Your full name/i), 'John Doe')
-    await user.type(
-      screen.getByLabelText(/What would you like to talk about/i),
-      'I need help with my career development in tech industry.'
-    )
-
-    // Complete the captcha
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('turnstile'))
-    })
-
-    // Submit form
-    const submitButton = screen.getByRole('button', { name: /Send request/i })
-
-    await act(async () => {
-      fireEvent.click(submitButton)
-    })
-
-    await waitFor(() => {
-      expect(mockOnSubmit).toHaveBeenCalledTimes(1)
-    })
-
-    expect(mockOnSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        email: 'test@example.com',
-        contact: '',
-      }),
-      expect.anything()
-    )
+    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledTimes(1))
+    expect(mockOnSubmit.mock.calls[0][0]).toMatchObject({ intro: 'a'.repeat(3996), notes: 'bc' })
   })
 
   it('shows a pattern error for an invalid email address', async () => {
     const user = userEvent.setup()
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
 
-    await user.type(screen.getByLabelText(/Your email/i), 'not-an-email')
+    await user.type(screen.getByLabelText(/Email address/i), 'not-an-email')
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Send request/i }))
@@ -252,12 +179,12 @@ describe('ContactMentorForm', () => {
     })
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/Your email/i)).toHaveClass('field-error')
+      expect(screen.getByLabelText(/Email address/i)).toHaveClass('field-error')
     })
-    expect(screen.getByLabelText(/Your full name/i)).toHaveClass('field-error')
-    expect(screen.getByLabelText(/What would you like to talk about/i)).toHaveClass('field-error')
+    expect(screen.getByLabelText(/First and last name/i)).toHaveClass('field-error')
+    expect(screen.getByLabelText(/What topic would you like to discuss/i)).toHaveClass('field-error')
     // Valid (optional) field keeps the default style
-    expect(screen.getByLabelText(/How can your mentor reach you/i)).not.toHaveClass('field-error')
+    expect(screen.getByLabelText(/If there is anything else important/i)).not.toHaveClass('field-error')
   })
 
   it('shows a live character counter for the intro field', async () => {
@@ -266,7 +193,7 @@ describe('ContactMentorForm', () => {
 
     expect(screen.getByText('0/4000')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText(/What would you like to talk about/i), 'Hello')
+    await user.type(screen.getByLabelText(/What topic would you like to discuss/i), 'Hello')
 
     expect(screen.getByText('5/4000')).toBeInTheDocument()
   })
@@ -295,13 +222,12 @@ describe('ContactMentorForm', () => {
     render(<ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />)
 
     // Fill all required fields except the captcha
-    await user.type(screen.getByLabelText(/Your email/i), 'test@example.com')
-    await user.type(screen.getByLabelText(/Your full name/i), 'John Doe')
+    await user.type(screen.getByLabelText(/Email address/i), 'test@example.com')
+    await user.type(screen.getByLabelText(/First and last name/i), 'John Doe')
     await user.type(
-      screen.getByLabelText(/What would you like to talk about/i),
+      screen.getByLabelText(/What topic would you like to discuss/i),
       'I need help with my career development in tech industry.'
     )
-    await user.type(screen.getByLabelText(/How can your mentor reach you/i), '@johndoe')
 
     // Don't complete the captcha - submit form
     const submitButton = screen.getByRole('button', { name: /Send request/i })
@@ -326,10 +252,10 @@ describe('ContactMentorForm', () => {
       <ContactMentorForm isLoading={false} isError={false} onSubmit={mockOnSubmit} />
     )
 
-    await user.type(screen.getByLabelText(/Your email/i), 'test@example.com')
-    await user.type(screen.getByLabelText(/Your full name/i), 'John Doe')
+    await user.type(screen.getByLabelText(/Email address/i), 'test@example.com')
+    await user.type(screen.getByLabelText(/First and last name/i), 'John Doe')
     await user.type(
-      screen.getByLabelText(/What would you like to talk about/i),
+      screen.getByLabelText(/What topic would you like to discuss/i),
       'I need help with my career development in tech industry.'
     )
     await act(async () => {

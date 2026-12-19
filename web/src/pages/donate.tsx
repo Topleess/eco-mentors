@@ -1,108 +1,34 @@
-import { useTranslation } from '@/i18n'
-import { messages } from '@/i18n/messages/public-pages'
 import Head from 'next/head'
-import { useEffect } from 'react'
 import { Footer, MetaHeader, NavHeader } from '@/components'
-import donates from '@/config/donates'
+import { useTranslation } from '@/i18n'
+import { messages } from '@/i18n/messages/common'
 import { pageTitle } from '@/config/seo'
-import analytics from '@/lib/analytics'
 
 export default function Donate(): JSX.Element {
-  const { t } = useTranslation(messages)
-  const title = pageTitle(t('supportUs2'))
-  const kofi = donates[0]
-
-  useEffect(() => {
-    analytics.event(analytics.events.DONATE_PAGE_VIEWED)
-  }, [])
-
-  const handleDonateClick = (): void => {
-    analytics.event(analytics.events.DONATE_CTA_CLICKED)
-  }
-
+  const { locale } = useTranslation(messages)
+  const en = locale === 'en'
+  const title = en ? 'Support the project' : 'Поддержать проект'
   return (
     <>
-      <Head>
-        <title>{title}</title>
-      </Head>
-
-      <MetaHeader customTitle={t('supportUs2')} />
-
-      <NavHeader backLink={{ href: '/', label: t('backToMentors') }} />
-
-      <main className="mx-auto flex w-full max-w-[960px] flex-col items-center px-5 pb-16 pt-9 text-center sm:px-8 sm:pb-24 sm:pt-16">
-        {/* Logomark echo (ring + cobalt stroke + mint node), animated once
-            on load per design 05 MOTION: ring first, stroke slides in,
-            mint node pops last. Reduced motion: static (global). */}
-        <div aria-hidden="true" className="relative mb-[18px] h-[72px] w-[72px] sm:mb-6 sm:h-24 sm:w-24">
-          <div className="m-[7px] h-[58px] w-[58px] animate-rise-in rounded-full border-8 border-brand-navy sm:m-[9px] sm:h-[78px] sm:w-[78px] sm:border-[10px]" />
-          <div
-            className="absolute -left-3 bottom-2.5 h-2 w-[34px] -rotate-[35deg] animate-rise-in rounded-full bg-brand-cobalt sm:-left-4 sm:bottom-3.5 sm:h-2.5 sm:w-11"
-            style={{ animationDelay: '140ms' }}
-          />
-          <div
-            className="absolute right-0.5 top-0.5 h-4 w-4 animate-[rise-in_300ms_cubic-bezier(.34,1.56,.64,1)_320ms_both] rounded-full bg-brand-mint sm:right-1 sm:top-1 sm:h-5 sm:w-5"
-          />
-        </div>
-
-        <h1 className="my-0 text-[30px] leading-[1.05] tracking-[-0.02em] sm:text-5xl sm:leading-[1.02] sm:tracking-[-0.03em]">
-          {t('keepMentorship')}<br className="hidden sm:block" /> <span className="text-brand-cobalt">{t('free')}</span> {t('forEveryone')}</h1>
-
-        <p className="mb-0 mt-3 max-w-[520px] text-sm leading-[1.55] text-ink-soft sm:mt-[18px] sm:text-base sm:leading-[1.6]">
-          {t('openmentorTakesZeroCommissionAndShowsNo')}</p>
-
-        {/* ── Ko-fi card ──────────────────────────────────────────────── */}
-        <div className="mt-6 flex w-full max-w-[520px] flex-col gap-3.5 rounded-panel border border-line bg-white p-5 shadow-card-hover sm:mt-9 sm:gap-[18px] sm:rounded-[18px] sm:p-7">
-          <div className="flex items-center justify-between">
-            <span className="font-display text-[15px] font-extrabold uppercase tracking-[0.02em] text-ink">
-              {t('buyUsACoffee')}</span>
-            <span className="meta-mono text-ink-mute">{t('viaKoFi')}</span>
+      <Head><title>{pageTitle(title)}</title></Head>
+      <MetaHeader customTitle={title} />
+      <NavHeader />
+      <main>
+        <section className="border-b border-line bg-surface px-5 py-16 text-center sm:py-24">
+          <div className="mx-auto max-w-[620px]">
+            <h1 className="my-0 text-3xl sm:text-[40px]">{title}</h1>
+            <p className="mb-0 mt-6 text-[16px] leading-relaxed text-ink-soft">{en ? 'Eco Mentors connects people who want to share experience in ecology and sustainable development.' : 'Eco Mentors объединяет людей, которые хотят делиться опытом в сфере экологии и устойчивого развития.'}</p>
+            <p className="mb-0 mt-4 text-[16px] leading-relaxed text-ink-soft">{en ? 'You can support the project with a voluntary donation.' : 'Вы можете поддержать проект добровольным пожертвованием.'}</p>
           </div>
-
-          <a
-            href={kofi.linkUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={handleDonateClick}
-            className="button w-full py-4 text-[15px]"
-          >
-            {t('donateOnKoFi')}</a>
-
-          {/* The amount is chosen on Ko-fi: it has no documented URL parameter
-              to preselect one, so an on-page picker here could not do anything
-              beyond relabelling this button. */}
-          <span className="text-xs leading-[1.5] text-ink-soft">
-            {t('opensKoFiComInANew')}</span>
-        </div>
-
-        {/* ── Where the money goes ────────────────────────────────────── */}
-        <div className="mt-6 grid w-full max-w-[760px] gap-3 sm:mt-9 sm:grid-cols-3 sm:gap-4">
-          <div className="rounded-card border border-line p-[18px] text-left">
-            <div className="font-name text-[22px] font-bold leading-tight text-brand-navy">
-              $0
-            </div>
-            <div className="mt-1 text-[13px] leading-[1.5] text-ink-soft">
-              {t('commissionMentorsAndMenteesNeverPayUs')}</div>
-          </div>
-          <div className="rounded-card border border-line p-[18px] text-left">
-            <div className="font-name text-[22px] font-bold leading-tight text-brand-navy">0</div>
-            <div className="mt-1 text-[13px] leading-[1.5] text-ink-soft">
-              {t('adsOrPremiumTiersDonationsAreOur')}</div>
-          </div>
-          <div className="rounded-card border border-line p-[18px] text-left">
-            <div className="font-name text-[22px] font-bold leading-tight text-mint-ink">100%</div>
-            <div className="mt-1 text-[13px] leading-[1.5] text-ink-soft">
-              {t('ofDonationsGoToRunningCostsThe')}</div>
-          </div>
-        </div>
-
-        <p className="mb-0 mt-8 max-w-[520px] text-sm leading-[1.6] text-ink-soft sm:mt-10">
-          {t('ifKoFiDoesnTWorkFor')}{' '}
-          <a className="link" href="mailto:hello@openmentor.io">
-            {t('dropUsAnEmail')}</a>
-          {t('weLlFigureSomethingOut')}</p>
+        </section>
+        <section className="px-5 py-14 text-center sm:py-20">
+          <h2 className="my-0 text-2xl sm:text-3xl">{en ? 'How to support' : 'Как поддержать'}</h2>
+          <a href="https://pay.cloudtips.ru/p/68b88af6" target="_blank" rel="noopener noreferrer" aria-label={en ? 'Support via CloudTips' : 'Поддержать на CloudTips'} style={{ aspectRatio: '1 / 1' }} className="mx-auto mt-8 flex w-full max-w-[240px] flex-col items-center justify-center gap-5 rounded-panel border border-line bg-surface p-6 text-brand-cobalt transition hover:border-brand-cobalt focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cobalt">
+            <img src="/images/cloudtips-logo.svg" alt="CloudTips" className="h-auto w-full max-w-[176px]" />
+            <span className="text-[15px] font-medium">{en ? 'Support via CloudTips' : 'Поддержать на CloudTips'}</span>
+          </a>
+        </section>
       </main>
-
       <Footer />
     </>
   )

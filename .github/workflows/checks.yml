@@ -178,7 +178,7 @@ jobs:
         if: steps.filter.outputs.web == 'true' || github.event_name == 'push'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 26.x
+          node-version: '26.15.1'
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
@@ -208,7 +208,7 @@ jobs:
         if: steps.filter.outputs.api == 'true' || github.event_name == 'push'
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          go-version: '1.26'
+          go-version: '1.26.12'
           cache-dependency-path: api/go.sum
 
       - name: 'API: install pinned golangci-lint'

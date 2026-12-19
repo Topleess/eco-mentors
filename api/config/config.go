@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/mail"
 	"strings"
 
 	"github.com/spf13/viper"
@@ -94,6 +95,7 @@ type PostHogConfig struct {
 // harvested from a different form — being replayed here. Empty means "accept
 // whatever Cloudflare reports", which is the pre-existing behavior.
 type TurnstileConfig struct {
+	Provider         string
 	SecretKey        string
 	ExpectedHostname string
 	ExpectedAction   string
@@ -122,6 +124,7 @@ type EventTriggerFunctionsConfig struct {
 	ModeratorLoginEmailTriggerURL    string
 	MentorModerationTriggerURL       string
 	RequestProcessFinishedTriggerURL string
+	RequestAcceptedTriggerURL        string
 	ReviewCreatedTriggerURL          string
 }
 
@@ -208,11 +211,13 @@ type DemoAuthConfig struct {
 // an internal HTTP server for async event triggers plus a cron scheduler
 // for daily jobs, with its own smaller DB pool.
 type WorkerConfig struct {
-	Port        string // WORKER_PORT: internal HTTP port (not publicly exposed)
-	DBMaxConns  int32  // WORKER_DB_MAX_CONNS: worker's own, smaller pool cap
-	CronEnabled bool   // WORKER_CRON_ENABLED: master switch for scheduled jobs
-	AuthToken   string // WORKER_AUTH_TOKEN: shared secret for X-Worker-Token
-	ServiceName string // O11Y_WORKER_SERVICE_NAME: observability identity
+	Port                       string // WORKER_PORT: internal HTTP port (not publicly exposed)
+	DBMaxConns                 int32  // WORKER_DB_MAX_CONNS: worker's own, smaller pool cap
+	CronEnabled                bool   // WORKER_CRON_ENABLED: master switch for scheduled jobs
+	RequestEmailRetryEnabled   bool   // WORKER_REQUEST_EMAIL_RETRY_ENABLED: retry jobs only
+	RequestEmailLiveRecipients bool   // WORKER_REQUEST_EMAIL_LIVE_RECIPIENTS: explicit non-production retry opt-in
+	AuthToken                  string // WORKER_AUTH_TOKEN: shared secret for X-Worker-Token
+	ServiceName                string // O11Y_WORKER_SERVICE_NAME: observability identity
 
 	// HighlightedMentors is the raw HIGHLIGHTED_MENTORS value: a
 	// comma-separated list of mentor ids the randomize-sort-order job pins
@@ -248,6 +253,8 @@ type EmailConfig struct {
 	SESAccessKeyID     string
 	SESSecretAccessKey string
 	SESEndpoint        string // optional: SESv2-compatible endpoint override
+	SESFromEmail       string
+	SESFromName        string
 	DevEmailOverride   string // non-production: reroute ALL recipients here
 	ModeratorsEmail    string // moderators mailbox for notification emails
 	DiscordInviteLink  string // invite URL for the private mentors' Discord
@@ -346,6 +353,8 @@ func load() *Config {
 	v.SetDefault("WORKER_PORT", "8090")
 	v.SetDefault("WORKER_DB_MAX_CONNS", 5)
 	v.SetDefault("WORKER_CRON_ENABLED", true)
+	v.SetDefault("WORKER_REQUEST_EMAIL_RETRY_ENABLED", false)
+	v.SetDefault("WORKER_REQUEST_EMAIL_LIVE_RECIPIENTS", false)
 	v.SetDefault("O11Y_WORKER_SERVICE_NAME", "openmentor-worker")
 	// Profile purge (D70): nightly at 03:15, keep deleted profiles 30 days.
 	// 03:15 stays clear of randomize-sort-order at 01:00 and sessions-watcher
@@ -436,6 +445,7 @@ func load() *Config {
 			DisableGeoIP:    v.GetBool("POSTHOG_DISABLE_GEOIP"),
 		},
 		Turnstile: TurnstileConfig{
+			Provider:         v.GetString("CAPTCHA_PROVIDER"),
 			SecretKey:        v.GetString("TURNSTILE_SECRET_KEY"),
 			ExpectedHostname: strings.TrimSpace(v.GetString("TURNSTILE_EXPECTED_HOSTNAME")),
 			ExpectedAction:   strings.TrimSpace(v.GetString("TURNSTILE_EXPECTED_ACTION")),
@@ -451,6 +461,7 @@ func load() *Config {
 			ModeratorLoginEmailTriggerURL:    v.GetString("MODERATOR_LOGIN_EMAIL_TRIGGER_URL"),
 			MentorModerationTriggerURL:       v.GetString("MENTOR_MODERATION_TRIGGER_URL"),
 			RequestProcessFinishedTriggerURL: v.GetString("REQUEST_PROCESS_FINISHED_TRIGGER_URL"),
+			RequestAcceptedTriggerURL:        v.GetString("REQUEST_ACCEPTED_TRIGGER_URL"),
 			ReviewCreatedTriggerURL:          v.GetString("REVIEW_CREATED_TRIGGER_URL"),
 		},
 		Logging: LoggingConfig{
@@ -484,11 +495,13 @@ func load() *Config {
 			SessionTTLHours: v.GetInt("DEMO_AUTH_SESSION_TTL_HOURS"),
 		},
 		Worker: WorkerConfig{
-			Port:        v.GetString("WORKER_PORT"),
-			DBMaxConns:  v.GetInt32("WORKER_DB_MAX_CONNS"),
-			CronEnabled: v.GetBool("WORKER_CRON_ENABLED"),
-			AuthToken:   v.GetString("WORKER_AUTH_TOKEN"),
-			ServiceName: v.GetString("O11Y_WORKER_SERVICE_NAME"),
+			Port:                       v.GetString("WORKER_PORT"),
+			DBMaxConns:                 v.GetInt32("WORKER_DB_MAX_CONNS"),
+			CronEnabled:                v.GetBool("WORKER_CRON_ENABLED"),
+			RequestEmailRetryEnabled:   v.GetBool("WORKER_REQUEST_EMAIL_RETRY_ENABLED"),
+			RequestEmailLiveRecipients: v.GetBool("WORKER_REQUEST_EMAIL_LIVE_RECIPIENTS"),
+			AuthToken:                  v.GetString("WORKER_AUTH_TOKEN"),
+			ServiceName:                v.GetString("O11Y_WORKER_SERVICE_NAME"),
 
 			HighlightedMentors: v.GetString("HIGHLIGHTED_MENTORS"),
 
@@ -500,12 +513,19 @@ func load() *Config {
 			SESAccessKeyID:     v.GetString("SES_ACCESS_KEY_ID"),
 			SESSecretAccessKey: v.GetString("SES_SECRET_ACCESS_KEY"),
 			SESEndpoint:        v.GetString("SES_ENDPOINT"),
+			SESFromEmail:       v.GetString("SES_FROM_EMAIL"),
+			SESFromName:        v.GetString("SES_FROM_NAME"),
 			DevEmailOverride:   v.GetString("DEV_EMAIL_OVERRIDE"),
 			ModeratorsEmail:    v.GetString("MODERATORS_EMAIL"),
 			DiscordInviteLink:  v.GetString("DISCORD_MENTORS_PRIVATE_INVITE_LINK"),
 		},
 	}
 
+	if cfg.Turnstile.Provider == "smartcaptcha" {
+		cfg.Turnstile.SecretKey = v.GetString("SMARTCAPTCHA_SERVER_KEY")
+		cfg.Turnstile.ExpectedHostname = strings.TrimSpace(v.GetString("SMARTCAPTCHA_EXPECTED_HOSTNAME"))
+		cfg.Turnstile.ExpectedAction = ""
+	}
 	return cfg
 }
 
@@ -704,8 +724,13 @@ func (c *Config) validateEmailConfig() error {
 			strings.Join(missing, ", "))
 	}
 
-	if strings.TrimSpace(c.Email.ModeratorsEmail) == "" {
-		return fmt.Errorf("MODERATORS_EMAIL is required (moderation notifications have no other recipient)")
+	strictIdentity := c.IsProduction() || strings.TrimSpace(c.Email.SESEndpoint) != ""
+	if err := c.validateSenderIdentity(strictIdentity); err != nil {
+		return err
+	}
+
+	if err := c.validateModeratorsIdentity(strictIdentity); err != nil {
+		return err
 	}
 	if c.IsProduction() && strings.TrimSpace(c.Email.DevEmailOverride) != "" {
 		return fmt.Errorf("DEV_EMAIL_OVERRIDE must be empty in production: it reroutes every recipient")
@@ -713,6 +738,48 @@ func (c *Config) validateEmailConfig() error {
 	if link := strings.TrimSpace(c.Email.DiscordInviteLink); link != "" && !safeurl.IsHTTPS(link) {
 		return fmt.Errorf("DISCORD_MENTORS_PRIVATE_INVITE_LINK must be an absolute https URL with a host")
 	}
+	return nil
+}
+
+func (c *Config) validateModeratorsIdentity(strictIdentity bool) error {
+	if strings.TrimSpace(c.Email.ModeratorsEmail) == "" {
+		return fmt.Errorf("MODERATORS_EMAIL is required (moderation notifications have no other recipient)")
+	}
+	if strictIdentity {
+		address, err := mail.ParseAddress(c.Email.ModeratorsEmail)
+		if err != nil || address.Address != c.Email.ModeratorsEmail || address.Name != "" {
+			return fmt.Errorf("MODERATORS_EMAIL must be a bare email address")
+		}
+		if strings.HasSuffix(strings.ToLower(address.Address), "@openmentor.io") {
+			return fmt.Errorf("MODERATORS_EMAIL must be explicitly configured outside upstream openmentor.io")
+		}
+	}
+	return nil
+}
+
+func (c *Config) validateSenderIdentity(strictIdentity bool) error {
+	from, name := c.Email.SESFromEmail, c.Email.SESFromName
+	if (strings.TrimSpace(from) == "") != (strings.TrimSpace(name) == "") {
+		return fmt.Errorf("SES_FROM_EMAIL and SES_FROM_NAME must be configured together")
+	}
+	if from != "" {
+		address, err := mail.ParseAddress(from)
+		if err != nil || address.Address != from || address.Name != "" {
+			return fmt.Errorf("SES_FROM_EMAIL must be a bare email address")
+		}
+		if strings.ContainsAny(name, "\r\n") {
+			return fmt.Errorf("SES_FROM_NAME must not contain header line breaks")
+		}
+		if strictIdentity && strings.HasSuffix(strings.ToLower(address.Address), "@openmentor.io") {
+			return fmt.Errorf("SES_FROM_EMAIL must not use the upstream openmentor.io identity")
+		}
+	}
+	if strictIdentity {
+		if strings.TrimSpace(c.Email.SESFromEmail) == "" || strings.TrimSpace(c.Email.SESFromName) == "" {
+			return fmt.Errorf("SES_FROM_EMAIL and SES_FROM_NAME must be explicitly set in production or with SES_ENDPOINT")
+		}
+	}
+
 	return nil
 }
 
@@ -857,6 +924,15 @@ func (c *Config) validateAnalyticsConfig() error {
 }
 
 func (c *Config) validateTurnstileConfig() error {
+	if c.Turnstile.Provider == "smartcaptcha" {
+		if c.Turnstile.SecretKey == "" || c.Turnstile.ExpectedHostname == "" || strings.ContainsAny(c.Turnstile.ExpectedHostname, ":/ ") {
+			return fmt.Errorf("SmartCaptcha requires a server key and bare expected hostname")
+		}
+		return nil
+	}
+	if c.Turnstile.Provider != "" && c.Turnstile.Provider != "turnstile" {
+		return fmt.Errorf("unsupported CAPTCHA_PROVIDER")
+	}
 	if c.Turnstile.SecretKey == "" {
 		return fmt.Errorf("TURNSTILE_SECRET_KEY is required")
 	}

@@ -15,8 +15,12 @@ type Message struct {
 	TemplateName string
 
 	// Recipient is the destination email address. It may be rerouted by
-	// DEV_EMAIL_OVERRIDE in non-production environments.
+	// DEV_EMAIL_OVERRIDE in non-production unless RequireExactRecipient is set.
 	Recipient string
+
+	// RequireExactRecipient rejects delivery if an active DEV_EMAIL_OVERRIDE
+	// would change Recipient. Use this for credentials bound to a mailbox.
+	RequireExactRecipient bool
 
 	// Props holds the template placeholder values, e.g.
 	// {"mentor_name": "...", "login_url": "..."}. Values are escaped for the

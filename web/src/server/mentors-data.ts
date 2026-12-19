@@ -29,8 +29,8 @@ export async function getOneMentorBySlug(
   params: GetOneMentorParams = {}
 ): Promise<MentorBase | MentorWithSecureFields | null> {
   const result = await client.getOneMentorBySlug(slug, params)
-  // Go API returns single object, not array
-  return result
+  // Public profile and contact pages share this guard, including retired slugs.
+  return result?.status === 'inactive' ? null : result
 }
 
 /**

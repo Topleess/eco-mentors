@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/openmentor-io/openmentor/api/config"
@@ -27,6 +28,8 @@ var (
 	ErrAdminJWTSecretNotSet   = errors.New("JWT secret not configured")
 	ErrAdminTokenGeneration   = errors.New("failed to generate admin login token")
 )
+
+const staffMailboxTokenSuffix = "_mailbox"
 
 // AdminAuthService handles moderator/admin one-time login flow.
 type AdminAuthService struct {
@@ -98,8 +101,11 @@ func (s *AdminAuthService) RequestLogin(ctx context.Context, email string) (*mod
 		return nil, ErrAdminTokenGeneration
 	}
 
+	if s.config.EventTriggers.ModeratorLoginEmailTriggerURL != "" {
+		token += staffMailboxTokenSuffix
+	}
 	expiration := time.Now().Add(time.Duration(s.config.MentorSession.LoginTokenTTLMinutes) * time.Minute)
-	if err := s.moderatorRepo.SetLoginToken(ctx, moderator.ID, token, expiration); err != nil {
+	if err := s.moderatorRepo.SetLoginToken(ctx, moderator.ID, token, expiration, moderator.SessionVersion); err != nil {
 		s.tracker.Track(ctx, analytics.EventAdminAuthLoginRequested, analytics.ModeratorDistinctID(moderator.ID), map[string]interface{}{
 			"moderator_id": moderator.ID,
 			"role":         string(moderator.Role),
@@ -179,14 +185,15 @@ func (s *AdminAuthService) VerifyLogin(ctx context.Context, token string) (*mode
 		return nil, "", ErrModeratorNotEligible
 	}
 
-	jwtToken, err := s.tokenManager.GenerateTokenWithRole(
-		moderator.ID,
-		0,
-		moderator.Email,
-		moderator.Name,
-		string(moderator.Role),
-		moderator.SessionVersion,
-	)
+	// Legacy and local diagnostic links still allow login, but do not grant
+	// the additional authorization used for sensitive staff identity changes.
+	mailboxVerified := strings.HasSuffix(token, staffMailboxTokenSuffix)
+	var jwtToken string
+	if mailboxVerified {
+		jwtToken, err = s.tokenManager.GenerateStaffMailboxSession(moderator.ID, moderator.Email, moderator.Name, string(moderator.Role), moderator.SessionVersion)
+	} else {
+		jwtToken, err = s.tokenManager.GenerateTokenWithRole(moderator.ID, 0, moderator.Email, moderator.Name, string(moderator.Role), moderator.SessionVersion)
+	}
 	if err != nil {
 		s.tracker.Track(ctx, analytics.EventAdminAuthLoginVerified, analytics.ModeratorDistinctID(moderator.ID), map[string]interface{}{
 			"moderator_id": moderator.ID,
@@ -198,12 +205,13 @@ func (s *AdminAuthService) VerifyLogin(ctx context.Context, token string) (*mode
 
 	now := time.Now()
 	session := &models.AdminSession{
-		ModeratorID: moderator.ID,
-		Email:       moderator.Email,
-		Name:        moderator.Name,
-		Role:        moderator.Role,
-		ExpiresAt:   now.Add(s.tokenManager.GetExpirationTime()).Unix(),
-		IssuedAt:    now.Unix(),
+		ModeratorID:     moderator.ID,
+		Email:           moderator.Email,
+		Name:            moderator.Name,
+		Role:            moderator.Role,
+		ExpiresAt:       now.Add(s.tokenManager.GetExpirationTime()).Unix(),
+		IssuedAt:        now.Unix(),
+		MailboxVerified: mailboxVerified,
 	}
 	s.tracker.Track(ctx, analytics.EventAdminAuthLoginVerified, analytics.ModeratorDistinctID(moderator.ID), map[string]interface{}{
 		"moderator_id":      moderator.ID,
@@ -225,7 +233,7 @@ func (s *AdminAuthService) RevokeSession(ctx context.Context, sessionToken strin
 	if err != nil {
 		return nil
 	}
-	if err := s.moderatorRepo.BumpModeratorSessionVersion(ctx, claims.MentorUUID); err != nil {
+	if err := s.moderatorRepo.BumpModeratorSessionVersionIfCurrent(ctx, claims.MentorUUID, claims.SessionVersion); err != nil {
 		if errors.Is(err, repository.ErrSessionSubjectGone) {
 			return nil
 		}

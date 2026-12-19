@@ -8,7 +8,7 @@ import { createTranslator, normalizeLocale } from '@/i18n/core'
 import { messages } from '@/i18n/messages/common'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
-import { Archivo, IBM_Plex_Mono, Inter, Schibsted_Grotesk } from 'next/font/google'
+import { Inter } from 'next/font/google'
 import TagManager from 'react-gtm-module'
 import { CookieConsentBanner } from '@/components'
 import constants from '@/config/constants'
@@ -34,17 +34,15 @@ const siteJsonLd: Record<string, unknown> = {
     {
       '@type': 'Organization',
       '@id': organizationId,
-      name: 'OpenMentor.io',
+      name: 'eco-mentors',
       url: constants.BASE_URL,
-      logo: `${constants.BASE_URL}brand/logo/png/icon-app/icon-app-512.png`,
       description: seo.description,
       sameAs: [SOURCE_REPOSITORY_URL],
-      email: 'hello@openmentor.io',
     },
     {
       '@type': 'WebSite',
       '@id': websiteId,
-      name: 'OpenMentor.io',
+      name: 'eco-mentors',
       url: constants.BASE_URL,
       publisher: { '@id': organizationId },
       inLanguage: 'en',
@@ -65,34 +63,11 @@ const inter = Inter({
   variable: '--font-inter',
 })
 
-// Redesign display faces (component sheet type system): Archivo carries the
-// CAPS headlines, Schibsted Grotesk the names/numbers, IBM Plex Mono the
-// metadata rows. Inter stays the quiet body face.
-const archivo = Archivo({
-  subsets: ['latin'],
-  weight: 'variable',
-  display: 'swap',
-  variable: '--font-archivo',
-})
-
-const schibsted = Schibsted_Grotesk({
-  subsets: ['latin'],
-  weight: 'variable',
-  display: 'swap',
-  variable: '--font-schibsted',
-})
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  display: 'swap',
-  variable: '--font-plex-mono',
-})
-
 // Initialize observability on client-side only (outside component to run once).
 // Faro is operational error/performance monitoring (legitimate interest) and is
 // not consent-gated; product analytics below are.
-if (typeof window !== 'undefined') {
+const staffEmailConfirmationPage = /(?:^|\/)admin\/staff\/confirm-email\/?$/
+if (typeof window !== 'undefined' && !staffEmailConfirmationPage.test(window.location.pathname)) {
   initializeFaro()
 }
 
@@ -118,6 +93,7 @@ function initializeAnalytics(): void {
 
 function MyApp({ Component, pageProps }: AppProps): JSX.Element {
   const router = useRouter()
+  const sensitiveRoute = staffEmailConfirmationPage.test(router.pathname)
   const locale = normalizeLocale(router.locale)
   const t = createTranslator(locale, messages)
   const localizedSiteJsonLd = {
@@ -137,14 +113,16 @@ function MyApp({ Component, pageProps }: AppProps): JSX.Element {
   useEffect(() => {
     // Runs immediately if consent was already given, or retroactively (without
     // a page reload) when the user accepts the banner. Never runs on decline.
+    if (sensitiveRoute) return
     return onAnalyticsConsentGranted(initializeAnalytics)
-  }, [])
+  }, [sensitiveRoute])
 
   useEffect(() => {
     // Faro only instruments the initial hard load — track SPA navigations
     // (client-side route changes) as view updates + route_change events.
     // trackRouteChange is a no-op when Faro is not initialized.
     const handleRouteChangeComplete = (url: string): void => {
+      if (staffEmailConfirmationPage.test(url.split(/[?#]/, 1)[0])) return
       trackRouteChange(url)
       if (resolveProvider() === 'umami') {
         initializeUmami()
@@ -161,8 +139,11 @@ function MyApp({ Component, pageProps }: AppProps): JSX.Element {
   return (
     <I18nProvider locale={locale}>
       <div
-        className={`${inter.variable} ${archivo.variable} ${schibsted.variable} ${plexMono.variable} flex min-h-screen flex-col font-sans`}
+        className={`${inter.variable} flex min-h-screen flex-col font-sans`}
       >
+        <style>{`
+          :root { --font-inter: ${inter.style.fontFamily}; }
+        `}</style>
         <Head>
           <script {...jsonLdScriptProps(localizedSiteJsonLd)} />
         </Head>

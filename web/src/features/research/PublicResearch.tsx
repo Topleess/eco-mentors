@@ -20,14 +20,7 @@ function Cover({ research }: { research: Research }): JSX.Element {
           onError={() => setFailed(true)}
         />
       ) : (
-        <div
-          aria-hidden="true"
-          className="flex h-full items-center justify-center p-8 font-display text-3xl text-brand-navy"
-        >
-          OPENMENTOR
-          <br />
-          RESEARCH
-        </div>
+        <div aria-hidden="true" className="h-full w-full" />
       )}
     </div>
   )
@@ -50,6 +43,7 @@ export function ResearchCatalog({ research }: { research: Research[] }): JSX.Ele
     <>
       <p className="meta-mono mb-3">{t('explore')}</p>
       <h1 className="my-0 text-3xl sm:text-[40px]">{t('title')}</h1>
+      <p className="mt-4 text-ink-soft">{t('description')}</p>
       <div className="my-8 grid items-end gap-4">
         <MentorsSearch
           value={query}
@@ -94,6 +88,17 @@ export function ResearchCatalog({ research }: { research: Research[] }): JSX.Ele
       {!rows.length && <p role="status">{t('empty')}</p>}
     </>
   )
+}
+function CitationText({ text }: { text: string }): JSX.Element {
+  return <>{text.split(/(https:\/\/[^\s<>"']+)/g).map((part, index) => {
+    try {
+      const url = new URL(part)
+      if (url.protocol === 'https:' && url.hostname && !url.username && !url.password) {
+        return <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="text-brand-cobalt underline">{part}</a>
+      }
+    } catch { /* Non-URL text remains plain text. */ }
+    return part
+  })}</>
 }
 export function ResearchDetail({ research: r }: { research: Research }): JSX.Element {
   const { t } = useTranslation(messages)
@@ -212,7 +217,7 @@ export function ResearchDetail({ research: r }: { research: Research }): JSX.Ele
           {r.citation && (
             <aside className="border-t border-line pt-6">
               <h2 className="mb-3 text-xl">{t('citation')}</h2>
-              <p className="whitespace-pre-line break-words text-ink-soft">{r.citation}</p>
+              <p className="whitespace-pre-line break-words text-ink-soft"><CitationText text={r.citation} /></p>
             </aside>
           )}
         </div>

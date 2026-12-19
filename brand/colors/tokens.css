@@ -1,39 +1,32 @@
-/*
-  openmentor.io — color tokens
-  Direction: "Fresh Signal" (shipped brand)
-  Use these custom properties for anything logo-adjacent: header, favicon
-  background, buttons that echo the brand, dark-mode surfaces.
-*/
-
+/* EcoCareer palette. Legacy --om aliases preserve component compatibility. */
 :root {
-  /* --- logomark colors --- */
-  --om-ring: #132A52;   /* deep navy — the open ring */
-  --om-bar: #2F5EFF;    /* cobalt — the directional stroke */
-  --om-dot: #17C3B2;    /* mint — the arrival node */
+  --ec-black: #000000;
+  --ec-green: #17A589;
+  --ec-light-green: #D1F2EB;
+  --ec-white: #FFFFFF;
 
-  /* --- text / ink --- */
-  --om-ink: #161A20;        /* primary text on light backgrounds */
-  --om-ink-soft: #5B6270;   /* secondary text / .io, captions */
+  --om-ring: #000000;
+  --om-bar: #086754;
+  --om-dot: #17A589;
 
-  /* --- surfaces (light mode) --- */
+  --om-ink: #000000;
+  --om-ink-soft: #3D4A47;
+
   --om-paper: #FFFFFF;
-  --om-paper-dim: #F7F6F2;
-  --om-line: #DEDBD1;
+  --om-paper-dim: #F3FAF8;
+  --om-line: #C9DED8;
 
-  /* --- surfaces (dark mode) --- */
-  --om-dark-bg: #0A0F1E;
-  --om-dark-ring: #5B8CFF;  /* brightened navy for contrast on dark bg */
-  --om-dark-bar: #2BD9C9;   /* brightened mint-cobalt for contrast on dark bg */
-  --om-dark-dot: #FFC15E;   /* brightened amber for contrast on dark bg */
-  --om-dark-ink: #F5F4F1;
-  --om-dark-ink-soft: #9AA3B4;
+  --om-dark-bg: #000000;
+  --om-dark-ring: #D1F2EB;
+  --om-dark-bar: #17A589;
+  --om-dark-dot: #D1F2EB;
+  --om-dark-ink: #FFFFFF;
+  --om-dark-ink-soft: #D1F2EB;
 
-  /* --- app icon / avatar tile gradient --- */
-  --om-tile-from: #132A52;
-  --om-tile-to: #0A1A38;
+  --om-tile-from: #000000;
+  --om-tile-to: #086754;
 }
 
-/* Wordmark typography reference — see ../fonts/README.md */
 .om-wordmark {
   font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
 }

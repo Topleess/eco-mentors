@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
+import BrandLogo from '@/components/brand/BrandLogo'
 import { useRouter } from 'next/router'
 import { useForm } from 'react-hook-form'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -24,6 +24,7 @@ function LoginForm(): JSX.Element {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const { expired, callback_error } = router.query
+  const staffReauth = router.query.reauth === 'staff-email'
 
   const {
     register,
@@ -32,10 +33,10 @@ function LoginForm(): JSX.Element {
   } = useForm<LoginFormData>()
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
+    if (router.isReady && !authLoading && isAuthenticated && !staffReauth) {
       router.replace('/admin/mentors/pending')
     }
-  }, [authLoading, isAuthenticated, router])
+  }, [authLoading, isAuthenticated, router, staffReauth])
 
   useEffect(() => {
     analytics.event(analytics.events.ADMIN_AUTH_LOGIN_REQUESTED, {
@@ -84,25 +85,17 @@ function LoginForm(): JSX.Element {
       <NoIndexHead title={t('loginTitle')} />
 
       <div className="mx-auto w-full max-w-[440px]">
-        <div className="rounded-[20px] border border-line bg-white p-7 shadow-[0_20px_50px_-24px_rgba(19,42,82,0.22)] sm:p-10">
+        <div className="rounded-panel border border-line bg-white p-7 shadow-card-hover sm:p-10">
           <div className="mb-4 flex justify-end"><LanguageSwitcher /></div>
           <div className="mb-5 flex items-center gap-2.5">
-            <Image
-              src="/brand/logo/svg/logomark.svg"
-              width={38}
-              height={38}
-              alt=""
-              unoptimized
-            />
-            <span className="font-display text-lg font-extrabold uppercase tracking-[-0.02em] text-brand-navy">
-              openmentor<span className="text-brand-cobalt">.io</span>
-            </span>
+            <BrandLogo />
           </div>
 
           <h1 className="text-[26px] tracking-[-0.02em] text-ink">{t('moderation')}</h1>
           <p className="my-0 mb-5 mt-2 text-sm leading-normal text-ink-soft">
             {t('loginHint')}
           </p>
+          {staffReauth && <p>{locale === 'ru' ? 'Откройте новую ссылку на текущей почте и вернитесь к смене адреса. Выходить из аккаунта не нужно.' : 'Open the fresh link sent to your current email, then return to the email change. Do not sign out first.'}</p>}
 
           {expired === 'true' && (
             <div className="mb-5 rounded-field border border-line bg-surface p-3.5">
@@ -148,7 +141,7 @@ function LoginForm(): JSX.Element {
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="moderator@openmentor.io"
+                  placeholder="moderator@example.org"
                   {...register('email', {
                     required: t('emailRequired'),
                     pattern: {

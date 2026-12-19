@@ -23,7 +23,7 @@ import (
 func BombPNG(tb testing.TB, width, height int) []byte {
 	tb.Helper()
 	// bit depth 1, grayscale: one bit per pixel on the wire.
-	return bombPNG(tb, width, height, 1, 0, 1+(width+7)/8)
+	return bombPNG(tb, width, height, 1, 0)
 }
 
 // RGBABombPNG is BombPNG declared as 8-bit RGBA: every pixel costs 4 bytes once
@@ -31,7 +31,7 @@ func BombPNG(tb testing.TB, width, height int) []byte {
 // worst case the pixel bound is sized against.
 func RGBABombPNG(tb testing.TB, width, height int) []byte {
 	tb.Helper()
-	return bombPNG(tb, width, height, 8, 6, 1+width*4)
+	return bombPNG(tb, width, height, 8, 6)
 }
 
 // RGBA64BombPNG is BombPNG declared as 16-bit RGBA — the most expensive shape an
@@ -40,18 +40,27 @@ func RGBABombPNG(tb testing.TB, width, height int) []byte {
 // file looks unusual to a magic-byte or geometry check.
 func RGBA64BombPNG(tb testing.TB, width, height int) []byte {
 	tb.Helper()
-	return bombPNG(tb, width, height, 16, 6, 1+width*8)
+	return bombPNG(tb, width, height, 16, 6)
 }
 
-func bombPNG(tb testing.TB, width, height, bitDepth, colourType, rowBytes int) []byte {
+func bombPNG(tb testing.TB, width, height, bitDepth, colourType int) []byte {
 	tb.Helper()
+	// PNG dimensions are positive 31-bit integers. Check before any row-size
+	// arithmetic as well as before conversion, including on 32-bit hosts.
+	if width <= 0 || height <= 0 || uint64(width) > 0x7fffffff || uint64(height) > 0x7fffffff || width > (int(^uint(0)>>1)-1)/8 {
+		tb.Fatalf("invalid PNG dimensions: %d x %d", width, height)
+	}
+	rowBytes := 1 + (width+7)/8
+	if colourType == 6 {
+		rowBytes = 1 + width*4*(bitDepth/8)
+	}
 
 	var out bytes.Buffer
 	out.WriteString("\x89PNG\r\n\x1a\n")
 
 	header := make([]byte, 0, 13)
-	header = binary.BigEndian.AppendUint32(header, uint32(width))  //nolint:gosec // test fixture dimensions
-	header = binary.BigEndian.AppendUint32(header, uint32(height)) //nolint:gosec // test fixture dimensions
+	header = binary.BigEndian.AppendUint32(header, uint32(width))
+	header = binary.BigEndian.AppendUint32(header, uint32(height))
 	// deflate, adaptive filtering, no interlace.
 	header = append(header, byte(bitDepth), byte(colourType), 0, 0, 0)
 	writeChunk(tb, &out, "IHDR", header)
@@ -95,13 +104,18 @@ func PhotoPNG(tb testing.TB, width, height int) []byte {
 
 func writeChunk(tb testing.TB, out *bytes.Buffer, chunkType string, data []byte) {
 	tb.Helper()
+	if uint64(len(data)) > 0x7fffffff {
+		tb.Fatalf("PNG chunk too large: %d", len(data))
+	}
 	if err := binary.Write(out, binary.BigEndian, uint32(len(data))); err != nil {
 		tb.Fatalf("write chunk length: %v", err)
 	}
 	crc := crc32.NewIEEE()
 	for _, part := range [][]byte{[]byte(chunkType), data} {
 		out.Write(part)
-		crc.Write(part)
+		if _, err := crc.Write(part); err != nil {
+			tb.Fatalf("write chunk crc: %v", err)
+		}
 	}
 	if err := binary.Write(out, binary.BigEndian, crc.Sum32()); err != nil {
 		tb.Fatalf("write chunk crc: %v", err)

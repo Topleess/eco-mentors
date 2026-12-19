@@ -43,3 +43,16 @@ it('renders safe text, real section anchors, sample label, and no unavailable PD
   expect(screen.getByText(/Sample Russian content/)).toBeVisible()
   expect(screen.queryByText('Open PDF')).not.toBeInTheDocument()
 })
+
+it('presents general publications and a neutral cover fallback', () => {
+  render(<ResearchCatalog research={[sample]} />)
+  expect(screen.getByRole('heading', { name: 'Stay informed' })).toBeInTheDocument()
+  expect(screen.getByText(/monthly labour market reviews and EcoLab news/i)).toBeInTheDocument()
+  expect(screen.getByRole('searchbox', { name: 'Search publications' })).toBeInTheDocument()
+  expect(screen.queryByText(/OPENMENTOR/i)).not.toBeInTheDocument()
+})
+
+it('renders an HTTPS Telegram citation as a clickable source', () => {
+  render(<ResearchDetail research={{ ...sample, citation: 'Источник: https://t.me/test_eco_mentors/12' }} />)
+  expect(screen.getByRole('link', { name: 'https://t.me/test_eco_mentors/12' })).toHaveAttribute('href', 'https://t.me/test_eco_mentors/12')
+})

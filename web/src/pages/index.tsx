@@ -5,7 +5,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import type { GetServerSideProps, InferGetServerSidePropsType } from 'next'
-import type { ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import {
   MentorsFilters,
   MentorsList,
@@ -18,6 +18,7 @@ import {
   useMentors,
 } from '@/components'
 import type { MentorsSortOption } from '@/components'
+import HomeMentorIllustrations from '@/components/mentors/HomeMentorIllustrations'
 import { getAllMentors } from '@/server/mentors-data'
 import { toCatalogItem } from '@/server/mentor-projection'
 import analytics from '@/lib/analytics'
@@ -164,16 +165,16 @@ const homeJsonLd: Record<string, unknown> = {
     showMoreMentors()
   }
 
-  const scrollToList = (): void => {
-    document.getElementById('list')?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToList = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    document.getElementById('catalog-heading')?.focus({ preventScroll: true })
+    document.getElementById('list')?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
 
   const countLabel = roundedCountLabel(pageMentors.length, intlLocale)
 
-  // Results meta: the narrowed tag wins over the category label.
-  const activeFilterLabel = appliedFilters.tags.values.length
-    ? appliedFilters.tags.values.map((tag) => translateLabel(locale, tag)).join(' · ')
-    : (appliedFilters.category.values ? translateLabel(locale, appliedFilters.category.values) : null)
+  const activeFilterLabel = [...appliedFilters.category.values, ...appliedFilters.tags.values]
+    .map((value) => translateLabel(locale, value)).join(' · ') || null
 
   return (
     <>
@@ -189,61 +190,68 @@ const homeJsonLd: Record<string, unknown> = {
 
       <main>
         {/* ── Hero ─────────────────────────────────────────────────────── */}
-        <section data-section="header" className="px-5 pt-7 sm:px-8 sm:pt-12 lg:px-16 lg:pt-16">
-          <h1 className="text-[38px] leading-none sm:text-5xl md:text-6xl lg:text-7xl lg:leading-[0.98]">
-            {t('yourMentorship')}<br className="hidden md:block" /> {t('journey')}{' '}
-            <span className="text-brand-cobalt">{t('starts')}</span>{' '}
-            <span className="relative z-0">
-              {t('here')}<span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0.5 -z-10 h-2 bg-brand-mint opacity-[0.55] lg:bottom-1 lg:h-3"
-              />
-            </span>
-          </h1>
+        <section data-section="header" className="border-b border-line bg-surface">
+          <div className="relative isolate mx-auto max-w-[1520px] px-5 pb-4 pt-6 sm:px-8 sm:pt-8 lg:px-12 lg:pb-9 lg:pt-9 xl:pb-10 xl:pt-10">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_10%,#fff_0%,transparent_78%)]" />
+            <div className="relative z-10 mx-auto max-w-[680px] text-center lg:w-[60%]">
+              <p className="my-0 inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-brand-cobalt sm:px-4 sm:text-xs">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-cobalt" />
+                {t('homeHeroEyebrow')}
+              </p>
+              <h1 className="mx-auto mb-0 mt-3.5 max-w-[15ch] text-balance text-[clamp(2.1rem,4.5vw,4.5rem)] leading-[1.02] tracking-[-0.055em] sm:mt-5">
+                {t('heroHeadline')}
+              </h1>
+              <p className="mx-auto mb-0 mt-2.5 max-w-[470px] text-balance text-sm leading-relaxed text-ink-soft sm:mt-3 sm:text-base">
+                {t('heroDescription')}
+              </p>
 
-          <p className="my-0 mt-3 max-w-[520px] text-sm leading-[1.5] text-ink-soft sm:mt-5 sm:text-[17px] sm:leading-[1.55]">
-            {t('heroDescription', { count: countLabel })}</p>
+              <form
+                role="search"
+                aria-label={t('homeSearchLabel')}
+                onSubmit={scrollToList}
+                className="mx-auto mt-4 grid max-w-[590px] gap-1.5 rounded-panel border border-line bg-white p-1.5 shadow-card-hover min-[460px]:grid-cols-[minmax(0,1fr)_auto] sm:mt-6"
+              >
+                <MentorsSearch value={searchInput} onChange={setSearchInput} />
+                <button type="submit" className="button min-h-11 whitespace-nowrap px-5 text-sm sm:px-6">
+                  {t('findAMentor')}
+                </button>
+              </form>
 
-          <div className="mt-[18px] flex flex-col gap-2.5 sm:mt-[30px] sm:flex-row sm:items-center sm:gap-3">
-            <div className="w-full sm:max-w-[460px]">
-              <MentorsSearch value={searchInput} onChange={setSearchInput} />
+              <p className="mb-0 mt-3.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-ink-mute sm:mt-4 sm:text-sm">
+                {[t('noAccountNeeded'), t('manyMentorsFree')].map((label) => (
+                  <span key={label} className="inline-flex items-center gap-1.5">
+                    <svg aria-hidden="true" className="h-4 w-4 flex-none text-brand-cobalt" viewBox="0 0 16 16" fill="none">
+                      <path d="m3.5 8 3 3 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {label}
+                  </span>
+                ))}
+              </p>
             </div>
-            <button
-              type="button"
-              className="button whitespace-nowrap px-[26px] py-[15px] text-[15px] sm:py-4"
-              onClick={scrollToList}
-            >
-              {t('findAMentor')}</button>
+            <HomeMentorIllustrations />
           </div>
-
-          {/* Trust strip: the mission in one glance, visible without scrolling. */}
-          <p className="meta-mono mb-0 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-mute sm:mt-5">
-            <span>{t('noAccountNeeded')}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('0Commission')}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('manyMentorsFree')}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('donationFunded')}</span>
-          </p>
         </section>
 
         {/* ── Catalog: filters + results meta + grid ───────────────────── */}
         <section
           id="list"
           data-section="list"
-          className="scroll-mt-4 px-5 pt-[18px] sm:px-8 sm:pt-[34px] lg:px-16"
+          aria-labelledby="catalog-heading"
+          className="mx-auto max-w-[1520px] scroll-mt-28 px-5 pt-6 sm:px-8 sm:pt-8 lg:px-16"
         >
-          <h2 className="sr-only">{t('ourMentors')}</h2>
+          <div className="mb-3 sm:mb-4">
+            <h2 id="catalog-heading" tabIndex={-1} className="m-0 text-2xl sm:text-[34px]">{t('homeCatalogHeading')}</h2>
+            <p className="mb-0 mt-1.5 text-sm text-ink-soft">{t('homeFilterLabel')}</p>
+          </div>
+          <div className="border-y border-line py-3 sm:py-3.5">
+            <MentorsFilters appliedFilters={appliedFilters} mentors={pageMentors} />
+          </div>
 
-          <MentorsFilters appliedFilters={appliedFilters} mentors={pageMentors} />
-
-          <div className="flex items-baseline justify-between gap-4 pb-3 pt-[18px] sm:pb-3.5 sm:pt-[26px]">
-            <span className="font-display text-sm font-extrabold uppercase tracking-[0.02em] text-ink sm:text-[17px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pb-3 pt-3 sm:pb-4 sm:pt-4">
+            <span className="text-sm font-semibold text-ink-soft" aria-live="polite">
               {t('mentorCount', { count: filteredCount })}
               {activeFilterLabel && <span className="text-brand-cobalt"> · {activeFilterLabel}</span>}
             </span>
-
             <MentorsSort value={sort} onChange={setSort} />
           </div>
 
@@ -320,44 +328,6 @@ const homeJsonLd: Record<string, unknown> = {
           </div>
         </section>
 
-        {/* ── Support us ───────────────────────────────────────────────── */}
-        <section
-          data-section="support"
-          className="border-t border-line bg-white px-5 py-6 sm:px-8 sm:py-14 lg:px-16"
-        >
-          <div className="relative mx-auto flex max-w-[1100px] flex-col items-center gap-3 overflow-hidden rounded-panel bg-pastel-sky-grad px-5 py-6 text-center lg:flex-row lg:items-center lg:gap-11 lg:rounded-[20px] lg:px-[52px] lg:py-11 lg:text-left">
-            {/* decorative oversized ring, overflowing top-right */}
-            <div
-              aria-hidden="true"
-              className="absolute -right-[70px] -top-[70px] hidden h-[260px] w-[260px] rounded-full border-[34px] border-brand-navy/[0.08] lg:block"
-            />
-
-            {/* CSS logomark composition (ring + bar + dot) */}
-            <div aria-hidden="true" className="relative h-14 w-14 flex-none lg:h-24 lg:w-24">
-              <div className="m-1.5 h-11 w-11 rounded-full border-[6px] border-brand-navy lg:m-[9px] lg:h-[78px] lg:w-[78px] lg:border-[10px]" />
-              <div className="absolute bottom-3.5 hidden h-2.5 w-11 -rotate-[35deg] rounded-full bg-brand-cobalt lg:-left-4 lg:block" />
-              <div className="absolute right-0 top-0.5 h-[13px] w-[13px] rounded-full bg-brand-mint lg:right-1 lg:top-1 lg:h-5 lg:w-5" />
-            </div>
-
-            <div className="relative flex-1">
-              <h2 className="my-0 text-xl leading-[1.05] sm:text-[26px] lg:text-[32px] lg:leading-[1.02]">
-                {t('freeBecause')}{' '}<span className="text-brand-cobalt">{t('you')}</span> {t('keepItFree')}</h2>
-              <p className="mx-auto my-0 mt-2 max-w-[520px] text-[13px] leading-[1.5] text-ink-mute lg:mx-0 lg:mt-2.5 lg:hidden">
-                {t('donationsAreOurOnlyIncomeNoAds')}</p>
-              <p className="my-0 mt-2.5 hidden max-w-[520px] text-[15px] leading-[1.55] text-ink-mute lg:block">
-                {t('donationsAreOurOnlyIncomeNoAds2')}</p>
-            </div>
-
-            <div className="relative flex w-full flex-none flex-col items-center gap-2.5 lg:w-auto">
-              <Link
-                href="/donate"
-                className="button w-full px-[30px] py-[15px] text-[15px] lg:w-auto lg:py-4"
-              >
-                {t('supportUs')}</Link>
-              <span className="meta-mono hidden text-ink-mute lg:block">{t('viaKoFiAnyAmount')}</span>
-            </div>
-          </div>
-        </section>
       </main>
 
       <Footer />

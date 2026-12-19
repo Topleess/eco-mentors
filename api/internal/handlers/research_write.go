@@ -85,7 +85,7 @@ func researchAsset(s string) bool {
 		if u.Host != "" || !strings.HasPrefix(decoded, "/research-assets/") {
 			return false
 		}
-	} else if u.Scheme != "https" || u.Hostname() == "" || u.Opaque != "" {
+	} else if u.Scheme != telegramHTTPSScheme || u.Hostname() == "" || u.Opaque != "" {
 		return false
 	}
 	for _, part := range strings.Split(u.Path, "/") {
@@ -115,7 +115,7 @@ func (v researchInput) valid(update bool) bool {
 	if v.ReadingMinutes < 1 || v.ReadingMinutes > 240 || (update && v.Version < 1) || !researchAsset(v.CoverURL) || !researchAsset(v.PDFURL) {
 		return false
 	}
-	if v.Status != "draft" && v.Status != researchPublished && v.Status != "archived" {
+	if v.Status != "draft" && v.Status != researchPublished && v.Status != "archived" { //nolint:goconst // The matching constant is test-only.
 		return false
 	}
 	if len(v.Sections) < 1 || len(v.Sections) > 30 || len(v.KeyFindings) > 20 {
