@@ -349,7 +349,7 @@ while you're in there" — a broad write produces a diff nobody can review. If a
 belongs in its own commit.
 
 Node **26.x** is required (`package.json` `engines`); the Dockerfile pins
-`node:26.5.1-alpine3.23` in all three stages. Bump `engines`, the Dockerfile stages and the CI
+`node:26.15.1-alpine3.24` in all three stages. Bump `engines`, the Dockerfile stages and the CI
 `node-version` pins together.
 
 ### Web testing
