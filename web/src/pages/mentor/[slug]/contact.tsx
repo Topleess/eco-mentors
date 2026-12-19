@@ -14,6 +14,7 @@ import {
   NoIndexHead,
 } from '@/components'
 import MentorPortrait from '@/components/ui/MentorPortrait'
+import { contactRequestText, type ContactFormData } from '@/components/forms/ContactMentorForm'
 import { priceTierLabel } from '@/config/filters'
 import { getOneMentorBySlug } from '@/server/mentors-data'
 import analytics from '@/lib/analytics'
@@ -32,15 +33,6 @@ const RATE_LIMIT_CONFIG = {
 
 type ReadyStatus = '' | 'loading' | 'success' | 'error' | 'limit'
 type MentorContact = MentorBase & { calendarUrl?: string | null }
-
-interface ContactFormData {
-  email: string
-  name: string
-  intro: string
-  experience?: string
-  contact: string
-  captchaToken: string
-}
 
 const _getServerSideProps: GetServerSideProps<{ mentor: MentorContact; demoReadOnly: boolean }> = async (context) => {
   const slugParam = context.params?.slug
@@ -150,7 +142,7 @@ export default function OrderMentor({
 }: InferGetServerSidePropsType<typeof getServerSideProps>): JSX.Element {
   const { t } = useTranslation(messages)
   const [readyStatus, setReadyStatus] = useState<ReadyStatus>('')
-  const [formData, setFormData] = useState<ContactFormData | undefined>()
+  const [formData, setFormData] = useState<SuccessMessageProps['formData']>()
   const [submissionRequestId, setSubmissionRequestId] = useState<string | undefined>()
   const [calendarUrl, setCalendarUrl] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string>()
@@ -224,19 +216,21 @@ export default function OrderMentor({
     analytics.event(analytics.events.MENTEE_CONTACT_SUBMITTED, {
       mentor_id: mentor.mentorId,
       mentor_slug: mentor.slug,
-      experience: data.experience,
-      has_contact: Boolean(data.contact),
       outcome: 'submitted',
     })
 
-    setFormData({ ...data })
+    const { name, email, intro, notes, captchaToken } = data
+    setFormData({ name, email, intro })
 
     // SECURITY: Call Next.js API route (proxy), which calls Go API on localhost
     // This keeps Go API private (localhost only), not exposed to public internet
     fetch('/api/contact-mentor', {
       method: 'POST',
       body: JSON.stringify({
-        ...data,
+        name,
+        email,
+        intro: contactRequestText(intro, notes),
+        captchaToken,
         mentorId: mentor.mentorId,
       }),
       headers: {
@@ -350,7 +344,7 @@ export default function OrderMentor({
 
 interface SuccessMessageProps {
   mentor: MentorContact
-  formData?: ContactFormData
+  formData?: Pick<ContactFormData, 'name' | 'email' | 'intro'>
   requestId?: string
   calendarUrl: string | null
 }

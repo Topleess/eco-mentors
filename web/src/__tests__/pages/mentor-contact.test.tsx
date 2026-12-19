@@ -41,7 +41,9 @@ jest.mock('@/components', () => ({
 
 jest.mock('react-calendly', () => ({
   __esModule: true,
-  InlineWidget: () => <div data-testid="calendly" />,
+  InlineWidget: ({ prefill }: { prefill?: { customAnswers?: { a1?: string } } }) => (
+    <div data-testid="calendly">{prefill?.customAnswers?.a1}</div>
+  ),
 }))
 
 jest.mock('@/lib/analytics', () => ({
@@ -82,14 +84,15 @@ const mentor: MentorBase = {
 }
 
 /** Fill the real form and send it, so the page runs its own fetch handling. */
-async function submitContactForm(): Promise<void> {
+async function submitContactForm(notes?: string): Promise<void> {
   const user = userEvent.setup()
   await user.type(screen.getByLabelText(/Email address/i), 'mentee@example.com')
   await user.type(screen.getByLabelText(/First and last name/i), 'Jane Mentee')
   await user.type(
-    screen.getByLabelText(/What would you like to talk about/i),
+    screen.getByLabelText(/What topic would you like to discuss/i),
     'I would like help planning a move into platform engineering.'
   )
+  if (notes) await user.type(screen.getByLabelText(/If there is anything else important/i), notes)
   await user.click(screen.getByTestId('turnstile'))
   await user.click(screen.getByRole('button', { name: /Send request/i }))
 }
@@ -165,6 +168,26 @@ describe('Mentor contact page error surface', () => {
     await waitFor(() => expect(screen.getByText(/Request sent/i)).toBeInTheDocument())
     expect(screen.getByText(/req-42/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)).toEqual({
+      name: 'Jane Mentee', email: 'mentee@example.com', intro: 'I would like help planning a move into platform engineering.',
+      mentorId: mentor.mentorId, captchaToken: expect.any(String),
+    })
+  })
+
+  it('sends optional notes as part of the request text without sending level or contacts', async () => {
+    respondWith(200, { success: true, calendar_url: 'https://calendly.com/jane/30min' })
+    render(<OrderMentor mentor={mentor} demoReadOnly={false} />)
+
+    await submitContactForm('  I have already completed one course.  ')
+
+    expect(await screen.findByText(/Request sent/i)).toBeInTheDocument()
+    expect(screen.getByTestId('calendly').textContent).toBe('I would like help planning a move into platform engineering.')
+    expect(global.fetch).toHaveBeenCalledWith('/api/contact-mentor', expect.objectContaining({ method: 'POST' }))
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)).toEqual({
+      name: 'Jane Mentee', email: 'mentee@example.com',
+      intro: 'I would like help planning a move into platform engineering.\n\nI have already completed one course.',
+      mentorId: mentor.mentorId, captchaToken: expect.any(String),
+    })
   })
 
   it('falls back to the generic message when the network call fails outright', async () => {

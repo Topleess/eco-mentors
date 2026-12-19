@@ -26,7 +26,7 @@ export interface ContactMentorRequest {
   mentorId: string
   name: string
   email: string
-  contact: string
+  contact?: string
   experience?: string
   intro: string
   captchaToken: string
